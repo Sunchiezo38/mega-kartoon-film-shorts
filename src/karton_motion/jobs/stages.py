@@ -6,6 +6,7 @@ from pathlib import Path
 import shutil
 import uuid
 from ..util import atomic_json, read_json, digest
+from ..privacy.text import redact
 from .fingerprints import artifacts, safe_artifact
 
 
@@ -72,7 +73,7 @@ def execute(stage, config):
         (staging/"index.html").write_text(
             '<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             '<title>Локальная студия · Готовые ролики</title><style>body{background:#101115;color:#f4f4f8;font:18px system-ui;max-width:760px;margin:80px auto;padding:24px}a{color:#d7f75b}li{padding:12px}</style>'
-            f'<h1>{escape(config.rights.title or "Готовые ролики")}</h1><p>Технические проверки пройдены. Проверьте содержание, движение и звук перед публикацией.</p><ul>{links}</ul>', encoding="utf-8")
+            f'<h1>{escape(redact(config.rights.title or "Готовые ролики"))}</h1><p>Технические проверки пройдены. Проверьте содержание, движение и звук перед публикацией.</p><ul>{links}</ul>', encoding="utf-8")
         entries = artifacts(staging, [path for path in staging.rglob("*") if path.is_file()])
         atomic_json(staging/"bundle-manifest.json", {"schema_version": 1, "reels": result_reels,
                     "files": entries, "publication_state": "unreviewed", "publish_ready": False})

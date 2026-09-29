@@ -149,6 +149,8 @@ class Privacy(Strict):
     redact_text: bool = True
     scan_visual: bool = True
     require_review: bool = True
+    ocr_dir: Path = Path("models/ocr")
+    sample_fps: float = Field(2, ge=.5, le=8)
 
 
 class Rights(Strict):
@@ -243,6 +245,7 @@ def load_config(path: Path) -> Config:
                        (config.jobs, ("directory",)),
                        (config.models, ("whisper_dir", "face_detector", "ollama_models_dir")), (config.music, ("track", "model_dir", "python")),
                        (config.campaign, ("logo",)),
+                       (config.privacy, ("ocr_dir",)),
                        (config.subtitles, ("file", "reference_file"))):
         for name in names:
             val = getattr(obj, name)

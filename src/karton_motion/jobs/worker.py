@@ -10,6 +10,7 @@ import uuid
 import psutil
 from ..config import Config
 from ..util import atomic_json, read_json, log
+from ..privacy.text import redact
 from .fingerprints import checkpoint_valid, inputs_for, request_key, stage_key, verify_inputs
 from .process import ProcessGroup
 from .store import QueueStore, STAGES, LeaseLost
@@ -114,7 +115,7 @@ def run_once(store: QueueStore, job_id=None):
         pass
     except Exception as error:
         store.finish(job_id, lease, "failed", error_code=getattr(error, "code", type(error).__name__),
-                     error_message=str(error)[:500])
+                     error_message=redact(str(error))[:500])
     return store.get(job_id)
 
 

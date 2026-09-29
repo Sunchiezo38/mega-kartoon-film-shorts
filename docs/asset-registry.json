@@ -95,6 +95,34 @@
       "terms": "Preserve license, copyright and relevant notices for redistributed copies; indicate modifications. Trademark and endorsement rights are not granted. Local generated editorial proposals require factual review.",
       "commercial_status": "Reviewed Apache grant permits commercial use; installed quantized model includes matching license text. Weights are not distributed with this project.",
       "distribution": "Already installed local GGUF; isolated server reads existing blobs; no model download or pruning"
+    },
+    {
+      "id": "paddleocr-v5-onnx-cyrillic",
+      "kind": "model-weights",
+      "version": "PP-OCRv5 / RapidOCR models v3.9.2",
+      "source_revision": "549847df506a32421086d2a08d19646ee958a6e0",
+      "models": [
+        {
+          "filename": "det.onnx",
+          "source": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.9.2/onnx/PP-OCRv5/det/ch_PP-OCRv5_det_mobile.onnx",
+          "sha256": "4d97c44a20d30a81aad087d6a396b08f786c4635742afc391f6621f5c6ae78ae",
+          "bytes": 4819576
+        },
+        {
+          "filename": "rec.onnx",
+          "source": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.9.2/onnx/PP-OCRv5/rec/cyrillic_PP-OCRv5_rec_mobile.onnx",
+          "sha256": "90f761b4bfcce0c8c561c0cb5c887b0971d3ec01c32164bdf7374a35b0982711",
+          "bytes": 8074092
+        }
+      ],
+      "license": "Apache-2.0 per explicit upstream-model declaration by RapidAI",
+      "evidence": "https://github.com/RapidAI/RapidOCR/blob/549847df506a32421086d2a08d19646ee958a6e0/README.md#models",
+      "upstream_license": "https://github.com/PaddlePaddle/PaddleOCR/blob/main/LICENSE",
+      "terms": "Preserve Baidu/PaddleOCR rights-holder and converter notices, license and modification statements when redistributing. Code and upstream weights are separate works.",
+      "commercial_status": "Explicit model-license declaration supports local commercial use; model-specific matrix link is missing at pinned revision. Resolve and retain complete attribution before bundling weights.",
+      "distribution": "Explicit separate download only; not bundled in Git",
+      "reviewed_on": "2026-09-29",
+      "runtime_code": "Custom ONNX adapter using existing ONNX Runtime and OpenCV; RapidOCR package was not installed"
     }
   ]
 }

@@ -13,6 +13,8 @@ from ..framing.privacy import Masks,load_masks
 from ..ingest.probe import probe
 from ..ingest.subtitles import SubtitleDocument,read_subtitles
 from ..performance import ResourceMonitor
+from ..privacy.plan import plan_privacy
+from ..privacy.text import redact,redact_tree
 from ..render.timeline import Timeline,frame,slots
 from ..storage.offline import OfflineGuard
 from ..util import atomic_json,read_json,digest,log
@@ -94,7 +96,7 @@ def make_plans(config):
     source=SourceRef(sha256=source_hash,time_base_num=time_base.numerator,time_base_den=time_base.denominator,
                       duration_ticks=round(Fraction(video["duration"])/time_base),width=video["width"],height=video["height"],
                       title=config.rights.title,rights_reference=config.rights.evidence_url)
-    masks=load_masks(config.masks_file,source_hash) if config.masks_file else Masks(source_sha256=source_hash,tracks=[],
+    manual_masks=load_masks(config.masks_file,source_hash) if config.masks_file else Masks(source_sha256=source_hash,tracks=[],
                     notes=["No mask annotations supplied; privacy review is still required"])
     plans=[]
     for number,episode in enumerate(episodes[:config.export.count],1):
@@ -107,6 +109,9 @@ def make_plans(config):
         target=config.work_dir/f"local/plans/reel-{number:02d}"
         with ResourceMonitor(stage="framing",report=target/"framing-performance.json") as meter:
             clips,framing=build_clips(config,episode.start,episode.end,video,source_hash)
+        masks,privacy_report=plan_privacy(config,analysis,episode,clips,manual_masks,target)
+        if config.privacy.redact_text:
+            episode=type(episode).model_validate(redact_tree(episode.model_dump()))
         hooks=[HookVariant(text=text,reason=episode.reason,source_start=episode.start,source_end=episode.end) for text in episode.hooks]
         overlays=[TextOverlay(kind="hook",text=episode.hooks[episode.selected_hook],start=0,end=90,animation="rise")]
         if config.editing.end_cta:
@@ -116,7 +121,8 @@ def make_plans(config):
                                         start=0,end=total,animation="none"))
         timeline=Timeline(total_frames=total,source_sha256=source_hash,sources=[source],clips=clips,slots=slots(config,total),
                           style=RenderStyle(caption_size=config.subtitles.size,caption_max_lines=config.subtitles.max_lines,
-                                            title=episode.title,crf=config.export.crf),
+                                            title=(config.rights.title or episode.title) if config.editing.mode=="automatic" else episode.title,
+                                            crf=config.export.crf),
                           masks=masks.tracks,mute_intervals=masks.mute_intervals,assets=_assets(config),
                           audio=[AudioLayer(source_id="source-1",start=0,end=total,
                                             gain=[GainPoint(frame=0,db=-18),GainPoint(frame=3,db=0),
@@ -125,6 +131,7 @@ def make_plans(config):
                           selection_method=config.editing.mode,overlays=overlays,seed=config.seed,ads_enabled=config.campaign.enabled,
                           review_reasons=["Manual episode selection" if config.editing.mode=="manual" else "Local semantic selection with sampled frames; human review is required",
                                           "Full visual playback and listening remain to be reviewed"])
+        timeline.review_reasons.append("Automatic privacy detection and motion masks require review of the rendered version")
         if config.subtitles.enabled and document:
             timeline.captions=project_subtitles(document,timeline,str(config.font_bold),config.subtitles.size,
                                                config.subtitles.max_lines,masks.mute_intervals)
@@ -134,6 +141,8 @@ def make_plans(config):
             cues=groups(analysis["transcript"],timeline,masks.mute_intervals,str(config.font_bold))
             timeline.captions=[Caption(start=cue["start"],end=cue["end"],text=" ".join(w["text"] for w in cue["words"]),
                                       words=[Word(**word) for word in cue["words"]],highlight="phrase",origin="asr") for cue in cues]
+        if config.privacy.redact_text:
+            timeline=Timeline.model_validate(redact_tree(timeline.model_dump(mode="json")))
         fingerprint={"timeline":timeline.model_dump(mode="json"),"music":config.music.model_dump(mode="json"),
                      "subtitle_sync":analysis.get("sync_reports",[])}
         timeline.input_fingerprint=hashlib.sha256(json.dumps(fingerprint,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
@@ -160,7 +169,12 @@ def make_plans(config):
         script+="\n".join(f"- [{clip.output_start}, {clip.output_end}) ← {clip.source_start:.3f}–{clip.source_end:.3f} с; {clip.layout}. {clip.reason}" for clip in clips)
         script+=f"\n\nОригинальный звук и музыка сохранены. Дополнительная музыка: {config.music.backend}.\n"
         script+=f"Субтитры: {len(timeline.captions)} фраз, без выдуманной точности времени слов.\n\n{config.rights.attribution}\n"
+        script+=f"\nПриватность: {len(masks.tracks)} масок, {len(masks.mute_intervals)} заглушённых интервалов. Автоматический проход требует просмотра.\n"
         (target/"storyboard.md").write_text(script,encoding="utf-8")
+        if config.privacy.redact_text:
+            for path in target.glob("*.json"):
+                atomic_json(path,redact_tree(read_json(path)))
+            (target/"storyboard.md").write_text(redact(script),encoding="utf-8")
         plans.append({"reel":number,"duration":total/30,"source_interval":[episode.start,episode.end],
                       "shots":len(clips),"captions":len(timeline.captions),"performance":meter.result})
     result={"schema_version":2,"plans":plans,"selection_method":config.editing.mode,

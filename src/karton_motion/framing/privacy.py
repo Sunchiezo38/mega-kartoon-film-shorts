@@ -70,7 +70,7 @@ def apply_masks(image,seconds,masks: Masks):
     out=image.copy();draw=ImageDraw.Draw(out)
     width,height=out.size
     for track in masks.tracks:
-        if not track.start<=seconds<=track.end:continue
+        if not track.start<=seconds<track.end:continue
         x,y,w,h=track.box_at(seconds);p=track.padding
         draw.rectangle((max(0,int((x-p)*width)),max(0,int((y-p)*height)),
                         min(width,int((x+w+p)*width)+1),min(height,int((y+h+p)*height)+1)),fill="#18221C")
@@ -78,40 +78,8 @@ def apply_masks(image,seconds,masks: Masks):
 
 
 def propose_masks(config):
-    from ..analysis.local_models import Ollama,image_at
-    report=read_json(config.work_dir/"local/plan_report.json")
-    analysis=read_json(config.work_dir/"local/analysis.json")
-    tracks=[]
-    model=Ollama(config)
-    for plan in report["plans"]:
-        start,end=plan["source_interval"]
-        moments=[start,(start+end)/2,max(start,end-0.1)]
-        regions=[]
-        for seconds in moments:
-            prompt=("Найди на кадре ВСЕ личные данные, включая ФИО, имена, фамилии, телефон и профиль пользователя, аккаунт, баланс, платёж, email, "
-                    "реквизиты, QR. Не переписывай их значения. Если мелкий текст нельзя проверить, "
-                    "пометь всю содержащую его панель. Ответ строго JSON {private_boxes:[[x,y,width,height]], "
-                    "uncertain:bool,notes:str}. Координаты нормированы 0–1; x+width<=1, y+height<=1. "
-                    "Публичный график курса валют и цены сервиса не являются личными данными.")
-            raw,metrics=model.generate(prompt,[image_at(config.source,seconds)])
-            regions.extend(raw.get("private_boxes",[]))
-            atomic_json(config.work_dir/f"local/privacy-samples/reel-{plan['reel']}-{seconds:.2f}.json",{"analysis":raw,"metrics":metrics})
-        # The union with generous padding is an initial conservative mask, not a verified track.
-        for index,box in enumerate(regions):
-            if len(box)!=4:continue
-            if isinstance(box,dict):
-                box=[box.get("x"),box.get("y"),box.get("width",box.get("w")),box.get("height",box.get("h"))]
-            if any(value is None for value in box):
-                raise ValueError("Некорректное предложение маски; нужна ручная разметка")
-            x,y,w,h=map(float,box)
-            x=max(0,min(0.98,x));y=max(0,min(0.98,y))
-            w=max(0.01,min(w,1-x));h=max(0.01,min(h,1-y))
-            tracks.append(MaskTrack(id=f"reel-{plan['reel']}-{index}",kind="private-panel-proposal",
-                                    start=start,end=end,padding=0.035,
-                                    keyframes=[MaskPoint(time=start,box=(x,y,w,h)),MaskPoint(time=end,box=(x,y,w,h))]))
-    masks=Masks(source_sha256=analysis["source_sha256"],tracks=tracks,
-                mute_intervals=analysis["selection"]["private_speech_intervals"],
-                notes=["Local VLM proposals from three frames per interval; motion coverage is not verified.",
-                       "Review and add keyframes at transitions. Do not mark reviewed without full playback."])
-    atomic_json(config.masks_file or config.work_dir/"local/masks.json",masks.model_dump())
-    return {"tracks":len(tracks),"review_status":masks.review_status}
+    """Rebuild the common timeline with OCR, tracking and text/speech redaction."""
+    from ..editorial.prepare import make_plans
+    result = make_plans(config)
+    return {"reels": len(result["plans"]), "status": "planned_with_privacy_proposals",
+            "review_required": True, "directory": str(config.work_dir/"local/plans")}

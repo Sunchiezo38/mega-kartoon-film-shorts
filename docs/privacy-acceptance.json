@@ -1,0 +1,93 @@
+{
+  "synthetic": true,
+  "video_sha256": "3d0294fcc4c9445e82ee5a5c43bc3625f6987b508cace39c291373e72d799ae3",
+  "passed": true,
+  "checks": {
+    "all_240_frames_decoded": true,
+    "all_960_regions_covered": true,
+    "encoded_mask_regions_are_opaque": true,
+    "sampled_ocr_cannot_read_test_identifiers": true,
+    "two_sensitive_phrases_muted": true,
+    "nonprivate_audio_retained": true,
+    "no_identifiers_in_text_exports": true
+  },
+  "decoded_frames": 240,
+  "checked_regions": 960,
+  "geometry_misses": [],
+  "pixel_misses": [],
+  "ocr_detections_after_mask": [],
+  "mute_peak_amplitudes": [
+    0.0,
+    0.0
+  ],
+  "nonprivate_audio_rms": 0.17813755571842194,
+  "leaked_text_files": [],
+  "full_visual_playback": false,
+  "human_listening": false,
+  "limits": "Proves this known synthetic fixture only; does not certify arbitrary private data detection",
+  "render_performance": {
+    "job_id": "e5ae21b953aa4428bb24",
+    "stage": "render",
+    "status": "complete",
+    "elapsed_sec": 14.186,
+    "peak_process_tree_rss_mib": 1431.74,
+    "ram_sampling_interval_ms": 200,
+    "samples": 62,
+    "gpus": {
+      "0": {
+        "name": "NVIDIA GeForce RTX 2070 SUPER",
+        "baseline_mib": 1190,
+        "peak_device_mib": 1190
+      },
+      "1": {
+        "name": "NVIDIA GeForce RTX 3060 Ti",
+        "baseline_mib": 286,
+        "peak_device_mib": 286
+      }
+    },
+    "gpu_scope": "whole device, includes other applications; not per-job allocation",
+    "gpu_sampling_interval_sec": 2
+  },
+  "privacy_performance": {
+    "job_id": "e5ae21b953aa4428bb24",
+    "stage": "privacy",
+    "status": "complete",
+    "elapsed_sec": 9.136,
+    "peak_process_tree_rss_mib": 516.58,
+    "ram_sampling_interval_ms": 200,
+    "samples": 40,
+    "gpus": {
+      "0": {
+        "name": "NVIDIA GeForce RTX 2070 SUPER",
+        "baseline_mib": 1190,
+        "peak_device_mib": 1190
+      },
+      "1": {
+        "name": "NVIDIA GeForce RTX 3060 Ti",
+        "baseline_mib": 286,
+        "peak_device_mib": 286
+      }
+    },
+    "gpu_scope": "whole device, includes other applications; not per-job allocation",
+    "gpu_sampling_interval_sec": 2
+  },
+  "qa": {
+    "dimensions": true,
+    "h264": true,
+    "yuv420p": true,
+    "fps30": true,
+    "audio": true,
+    "duration": true,
+    "monotonic_pts": true,
+    "fast_start": true,
+    "av_duration_delta": true,
+    "frame_count": true,
+    "timeline_valid": true,
+    "cta_timing": true,
+    "ad_window": true,
+    "decode": true,
+    "no_black_intervals": true,
+    "true_peak": true
+  },
+  "sampled_visual_review": true
+}

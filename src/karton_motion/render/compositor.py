@@ -14,6 +14,7 @@ from ..motion.director import direct
 from ..motion.renderer import panel,composite,draft_label,font,wrap
 from ..music.mix import mix_audio
 from ..util import read_json,atomic_json,digest,log
+from ..privacy.text import redact,redact_tree
 from .timeline import Timeline
 from .encode import encode_frames
 
@@ -149,6 +150,8 @@ def render_timeline(config,timeline,analysis,plans,reel=1,production=False,desti
         raise ValueError("This renderer requires one source per job; multi-source assembly is not enabled")
     if digest(config.source)!=timeline.source_sha256:
         raise ValueError("Source changed since planning")
+    if config.privacy.redact_text and redact_tree(timeline.model_dump(mode="json"))!=timeline.model_dump(mode="json"):
+        raise ValueError("Timeline contains unredacted private identifiers; rebuild the plan")
     settings={"timeline":timeline.model_copy(update={"input_fingerprint":""}).model_dump(mode="json"),
               "music":config.music.model_dump(mode="json"),"subtitle_sync":analysis.get("sync_reports",[])}
     expected=hashlib.sha256(json.dumps(settings,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
@@ -203,11 +206,12 @@ def render_timeline(config,timeline,analysis,plans,reel=1,production=False,desti
                         image.save(sample_dir/f"frame-{index:04d}.jpg",quality=92)
                     yield image
         encode_frames(frames(),output/"video.mp4",timeline.total_frames,audio,timeline.style.crf)
-    for name in ("timeline.json","hooks.json","scenes.json","storyboard.md","provenance.json","source.json","framing.json","candidate.json","subtitle_sync.json"):
+    for name in ("timeline.json","hooks.json","scenes.json","storyboard.md","provenance.json","source.json","framing.json","candidate.json","subtitle_sync.json","privacy.json","privacy-performance.json","masks.json"):
         if (plans/name).is_file():shutil.copy2(plans/name,output/name)
     atomic_json(output/"captions.json",[cue.model_dump() for cue in timeline.captions])
     (output/"captions.srt").write_text(export_srt(timeline.captions),encoding="utf-8")
-    (output/"ATTRIBUTION.txt").write_text(config.rights.attribution+"\n"+config.rights.evidence_url+"\n",encoding="utf-8")
+    credit=config.rights.attribution+"\n"+config.rights.evidence_url+"\n"
+    (output/"ATTRIBUTION.txt").write_text(redact(credit) if config.privacy.redact_text else credit,encoding="utf-8")
     report={"status":"rendered_for_review","draft":not production,"publish_ready":False,
             "source_sha256":timeline.source_sha256,"video_sha256":digest(output/"video.mp4"),
             "timeline_sha256":digest(plans/"timeline.json"),"duration_sec":timeline.total_frames/30,
@@ -216,6 +220,7 @@ def render_timeline(config,timeline,analysis,plans,reel=1,production=False,desti
             "privacy_reviewed":False,"full_playback_reviewed":False,"listening_reviewed":False,
             "manual_review_reasons":timeline.review_reasons,
             "advertising_enabled":timeline.ads_enabled,
+            "privacy":read_json(plans/"privacy.json") if (plans/"privacy.json").is_file() else {"status":"not_scanned"},
             "subtitle_sync":read_json(plans/"subtitle_sync.json") if (plans/"subtitle_sync.json").is_file() else analysis.get("sync_reports",[])}
     atomic_json(output/"render_report.json",report)
     (output/"index.html").write_text('''<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

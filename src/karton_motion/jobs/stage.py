@@ -9,6 +9,7 @@ from pydantic import ValidationError
 from ..config import Config
 from ..performance import ResourceMonitor
 from ..util import atomic_json, log
+from ..privacy.text import redact
 from .fingerprints import artifacts
 from .store import QueueStore, alive
 
@@ -46,7 +47,7 @@ def main(argv=None):
         if isinstance(error, ValidationError):
             message = "Invalid fields: "+", ".join(".".join(map(str, item["loc"])) for item in error.errors())
         else:
-            message = str(error)[:500]
+            message = redact(str(error))[:500]
         atomic_json(Path(args.response), {"status": "failed", "error_code": type(error).__name__, "message": message})
         log(args.stage, "failed", error_code=type(error).__name__)
         return 2

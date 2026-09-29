@@ -44,8 +44,9 @@ def run(args, *, timeout=600) -> str:
 
 
 def log(stage: str, status: str, **metrics):
-    print(json.dumps({"job_id":os.environ.get("KARTON_JOB_ID","interactive"),
-                      "stage": stage, "status": status, **metrics}, ensure_ascii=False), flush=True)
+    from .privacy.text import redact_tree
+    print(json.dumps(redact_tree({"job_id":os.environ.get("KARTON_JOB_ID","interactive"),
+                      "stage": stage, "status": status, **metrics}), ensure_ascii=False), flush=True)
 
 
 class Timer:

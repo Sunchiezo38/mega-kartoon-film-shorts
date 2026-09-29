@@ -55,6 +55,10 @@ music:
   source_contains_music: unknown
   allow_layering: false
 privacy:
+  redact_text: true
+  scan_visual: true
+  ocr_dir: models/ocr
+  sample_fps: 2
   require_review: true
 rights:
   verified: false
