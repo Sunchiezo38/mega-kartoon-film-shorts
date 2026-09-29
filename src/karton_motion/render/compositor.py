@@ -46,13 +46,15 @@ def text_banner(image,text,y,font_path,size=52):
     return out
 
 
-def render_reel(config,reel=1,production=False,variant=None):
+def render_reel(config,reel=1,production=False,variant=None,destination=None):
     start=time.perf_counter()
     analysis=read_json(config.work_dir/"local/analysis.json")
     plans=config.work_dir/f"local/plans/reel-{reel:02d}"
     timeline=Timeline.model_validate(read_json(plans/"timeline.json"))
     if timeline.selection_method!="legacy":
-        return render_timeline(config,timeline,analysis,plans,reel,production)
+        return render_timeline(config,timeline,analysis,plans,reel,production,destination)
+    if destination is not None:
+        raise ValueError("Queued rendering requires a v2 timeline; rebuild the plan")
     if digest(config.source)!=timeline.source_sha256:
         raise ValueError("Исходник изменился, таймлайн устарел")
     masks=load_masks(config.masks_file,timeline.source_sha256)
@@ -135,7 +137,7 @@ def render_reel(config,reel=1,production=False,variant=None):
     return report
 
 
-def render_timeline(config,timeline,analysis,plans,reel=1,production=False):
+def render_timeline(config,timeline,analysis,plans,reel=1,production=False,destination=None):
     """One frame generator for previews and final encodes of timeline v2."""
     from ..performance import ResourceMonitor
     from ..framing.privacy import Masks
@@ -165,10 +167,10 @@ def render_timeline(config,timeline,analysis,plans,reel=1,production=False):
         if reviewed_masks.tracks!=timeline.masks or [tuple(pair) for pair in reviewed_masks.mute_intervals]!=timeline.mute_intervals:
             raise ValueError("Privacy annotations changed since planning; rebuild the timeline")
     masks=Masks(source_sha256=timeline.source_sha256,tracks=timeline.masks,mute_intervals=timeline.mute_intervals)
-    output=config.work_dir/("out" if production else "previews/reels")/f"reel-{reel:02d}"
+    output=destination if destination is not None else config.work_dir/("out" if production else "previews/reels")/f"reel-{reel:02d}"
     output.mkdir(parents=True,exist_ok=True)
     video=next(stream for stream in analysis["probe"]["streams"] if stream["codec_type"]=="video")
-    cache=config.work_dir/"cache/audio"/audio_cache_key(config,timeline,analysis["transcript"])
+    cache=config.cache_root/"audio"/audio_cache_key(config,timeline,analysis["transcript"])
     cached=False
     if (cache/"manifest.json").is_file() and (cache/"mix.wav").is_file():
         manifest=read_json(cache/"manifest.json")

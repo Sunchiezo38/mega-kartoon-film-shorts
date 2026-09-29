@@ -14,7 +14,7 @@ from .util import atomic_json
 class ResourceMonitor:
     def __init__(self, *, stage: str, job_id: str = "interactive", report: Path | None = None):
         self.stage = stage
-        self.job_id = job_id
+        self.job_id = os.environ.get("KARTON_JOB_ID", job_id)
         self.report_path = report
         self.stop = threading.Event()
         self.peak_rss = 0

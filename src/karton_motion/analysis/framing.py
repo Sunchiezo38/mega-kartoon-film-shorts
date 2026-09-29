@@ -113,7 +113,7 @@ def _tick(seconds: float, time_base: Fraction) -> Timestamp:
 
 
 def build_clips(config: Config, start: float, end: float, video: dict, source_hash: str) -> tuple[list[Clip], dict]:
-    cache = Cache(config.work_dir/"cache")
+    cache = Cache(config.cache_root)
     settings = {"start": start, "end": end, "reframe": config.reframe.model_dump(),
                 "profile": config.content_profile,
                 "model": digest(config.models.face_detector) if config.models.face_detector.is_file() else None}

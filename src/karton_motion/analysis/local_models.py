@@ -95,7 +95,7 @@ def transcribe(config: Config, source_hash: str, intervals=None):
     settings={"revision":manifest["revision"], "device":config.models.asr_device,
               "compute":config.models.asr_compute,"language":config.models.language,"beam_size":5,
               "vad":not bool(intervals),"seed":config.seed,"intervals":intervals}
-    cache=Cache(config.work_dir/"cache")
+    cache=Cache(config.cache_root)
     key=cache.key("asr",source_hash,settings,"faster-whisper-1.2.1/asr-v2")
     value=cache.get("asr",key)
     if value is not None:

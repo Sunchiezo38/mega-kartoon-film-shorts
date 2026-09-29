@@ -171,9 +171,15 @@ class Resources(Strict):
     cpu_fallback: bool = True
 
 
+class Jobs(Strict):
+    directory: Path = Path("local/jobs")
+
+
 class Config(Strict):
     source: Path
     work_dir: Path = Path(".")
+    cache_dir: Path | None = None
+    jobs: Jobs = Field(default_factory=Jobs)
     export: Export = Field(default_factory=Export)
     safe_zone: SafeZone = Field(default_factory=SafeZone)
     campaign: Campaign = Field(default_factory=Campaign)
@@ -192,6 +198,10 @@ class Config(Strict):
     masks_file: Path | None = None
     editorial_file: Path | None = None
     content_profile: Literal["screen", "speech", "action", "math", "general"] = "general"
+
+    @property
+    def cache_root(self) -> Path:
+        return self.cache_dir if self.cache_dir is not None else self.work_dir/"cache"
 
     @model_validator(mode="after")
     def timing(self):
@@ -226,7 +236,8 @@ def load_config(path: Path) -> Config:
     data = yaml.safe_load(path.read_text(encoding="utf-8-sig"))
     config = Config.model_validate(data)
     base = path.resolve().parent
-    for obj, names in ((config, ("source", "work_dir", "font", "font_bold", "masks_file", "editorial_file")),
+    for obj, names in ((config, ("source", "work_dir", "cache_dir", "font", "font_bold", "masks_file", "editorial_file")),
+                       (config.jobs, ("directory",)),
                        (config.models, ("whisper_dir", "face_detector")), (config.music, ("track", "model_dir", "python")),
                        (config.campaign, ("logo",)),
                        (config.subtitles, ("file", "reference_file"))):

@@ -13,6 +13,8 @@ def main(argv=None):
         sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(prog="karton", description="Локальная монтажная студия")
     sub = parser.add_subparsers(dest="command", required=True)
+    from .jobs.cli import arguments as job_arguments
+    job_arguments(sub)
     doctor = sub.add_parser("doctor")
     doctor.add_argument("--report", type=Path, default=Path("local/doctor.json"))
     probe = sub.add_parser("probe")
@@ -43,6 +45,13 @@ def main(argv=None):
                 result = probe(args.source.resolve())
                 atomic_json(args.report, result)
                 print(json.dumps(result, ensure_ascii=False, indent=2))
+            elif args.command in ("jobs", "run"):
+                from .jobs.cli import execute as execute_job
+                result = execute_job(args)
+                running = args.command=="run" or getattr(args,"action",None)=="worker" or (getattr(args,"action",None)=="resume" and args.run)
+                states=[result.get("state")] if isinstance(result,dict) else [item.get("state") for item in result]
+                if running and any(state in ("failed","cancelled") for state in states):
+                    return 2
             else:
                 config = load_config(args.config)
                 if getattr(args, "production", False):

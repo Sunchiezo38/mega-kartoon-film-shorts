@@ -1,6 +1,9 @@
 # One user configuration. Paths are relative to this file.
 source: data/input.mp4
 work_dir: .
+cache_dir: cache
+jobs:
+  directory: local/jobs
 mode: universal
 content_profile: general
 seed: 38
