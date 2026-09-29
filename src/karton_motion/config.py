@@ -73,6 +73,7 @@ class Models(Strict):
     asr_compute: Literal["int8", "float16", "int8_float16"] = "int8"
     gpu_index: int = Field(1, ge=0)
     ollama_model: str = "qwen3.5:9b"
+    ollama_models_dir: Path | None = None
     ollama_url: Literal["http://127.0.0.1:11434"] = "http://127.0.0.1:11434"
     num_ctx: int = Field(4096, ge=2048, le=8192)
     language: str = "ru"
@@ -119,6 +120,8 @@ class Editing(Strict):
     end_cta: str = ""
     min_score: float = Field(0.62, ge=0, le=1)
     max_overlap: float = Field(0.25, ge=0, le=1)
+    max_candidates: int = Field(12, ge=1, le=30)
+    semantic_window_seconds: int = Field(120, ge=60, le=240)
 
 
 class Subtitles(Strict):
@@ -238,7 +241,7 @@ def load_config(path: Path) -> Config:
     base = path.resolve().parent
     for obj, names in ((config, ("source", "work_dir", "cache_dir", "font", "font_bold", "masks_file", "editorial_file")),
                        (config.jobs, ("directory",)),
-                       (config.models, ("whisper_dir", "face_detector")), (config.music, ("track", "model_dir", "python")),
+                       (config.models, ("whisper_dir", "face_detector", "ollama_models_dir")), (config.music, ("track", "model_dir", "python")),
                        (config.campaign, ("logo",)),
                        (config.subtitles, ("file", "reference_file"))):
         for name in names:

@@ -16,12 +16,13 @@ from .store import QueueStore, STAGES, LeaseLost
 
 
 def submit(config: Config, *, force=False) -> tuple[QueueStore, dict]:
-    if config.editing.mode != "manual":
-        raise ValueError("The new queue currently requires manual episodes; automatic selection is the next module")
     store = QueueStore(config.jobs.directory/"queue.sqlite3")
     inputs = inputs_for(config)
     frozen = config.model_dump(mode="json")
     frozen["cache_dir"] = str(config.cache_root.resolve())
+    if config.editing.mode=="automatic":
+        from ..analysis.semantic_model import model_manifest
+        frozen["models"]["ollama_models_dir"]=str(model_manifest(config).parents[4])
     row = store.add(frozen, inputs, request_key(config, inputs), force=force)
     workspace = Path(json.loads(row["config_json"])["work_dir"])
     workspace.mkdir(parents=True, exist_ok=True)

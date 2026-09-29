@@ -12,16 +12,10 @@ def execute(command, config, args):
             variant+="-telegram"
         return motion_preview(config,args.at,variant)
     if command=="analyze":
-        if config.editing.mode=="manual":
-            from .editorial.prepare import analyze
-            return analyze(config)
-        from .editorial.planner import analyze
+        from .editorial.prepare import analyze
         return analyze(config)
     if command=="plan":
-        if config.editing.mode=="manual":
-            from .editorial.prepare import make_plans
-            return make_plans(config)
-        from .editorial.planner import make_plans
+        from .editorial.prepare import make_plans
         return make_plans(config)
     if command=="privacy-plan":
         from .framing.privacy import propose_masks

@@ -168,4 +168,4 @@ def check_coverage(document: SubtitleDocument, speech: list[dict], start: float,
             gaps.append([round(a/1000, 3), round(b/1000, 3)])
     ratio = covered_ms/spoken_ms if spoken_ms else None
     return {"speech_coverage": ratio, "uncovered_speech": gaps, "subtitle_cues": len(cues),
-            "passed": bool(cues) and (ratio is None or ratio >= 0.75) and not gaps}
+            "passed": bool(cues and (ratio is None or ratio >= 0.75) and not gaps)}

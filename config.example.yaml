@@ -47,6 +47,9 @@ models:
   asr_compute: int8
   language: ru
   gpu_index: 1
+  ollama_model: qwen3.5:9b
+  ollama_models_dir: null
+  num_ctx: 8192
 music:
   backend: none
   source_contains_music: unknown

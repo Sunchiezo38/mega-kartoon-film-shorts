@@ -203,7 +203,7 @@ def render_timeline(config,timeline,analysis,plans,reel=1,production=False,desti
                         image.save(sample_dir/f"frame-{index:04d}.jpg",quality=92)
                     yield image
         encode_frames(frames(),output/"video.mp4",timeline.total_frames,audio,timeline.style.crf)
-    for name in ("timeline.json","hooks.json","scenes.json","storyboard.md","provenance.json","source.json","framing.json"):
+    for name in ("timeline.json","hooks.json","scenes.json","storyboard.md","provenance.json","source.json","framing.json","candidate.json","subtitle_sync.json"):
         if (plans/name).is_file():shutil.copy2(plans/name,output/name)
     atomic_json(output/"captions.json",[cue.model_dump() for cue in timeline.captions])
     (output/"captions.srt").write_text(export_srt(timeline.captions),encoding="utf-8")
@@ -215,7 +215,8 @@ def render_timeline(config,timeline,analysis,plans,reel=1,production=False,desti
             "audio":audio_report,"audio_cache_hit":cached,"performance":meter.result,
             "privacy_reviewed":False,"full_playback_reviewed":False,"listening_reviewed":False,
             "manual_review_reasons":timeline.review_reasons,
-            "advertising_enabled":timeline.ads_enabled,"subtitle_sync":analysis.get("sync_reports",[])}
+            "advertising_enabled":timeline.ads_enabled,
+            "subtitle_sync":read_json(plans/"subtitle_sync.json") if (plans/"subtitle_sync.json").is_file() else analysis.get("sync_reports",[])}
     atomic_json(output/"render_report.json",report)
     (output/"index.html").write_text('''<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Монтажная студия · Предпросмотр</title><style>body{margin:0;background:#101115;color:#f4f4f8;font:16px system-ui;display:flex;gap:40px;justify-content:center;padding:32px;flex-wrap:wrap}video{height:86vh;max-width:100%;border-radius:18px}main{max-width:460px;padding-top:30px}h1{font-size:32px;letter-spacing:-1px}a{color:#d7f75b}p{line-height:1.6}.tag{color:#989ba8;font-size:13px}ul{padding-left:20px;line-height:2.2}</style>

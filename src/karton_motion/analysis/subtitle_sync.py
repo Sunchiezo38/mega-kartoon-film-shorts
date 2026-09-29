@@ -55,7 +55,7 @@ def verify_subtitles(document, transcript, start, end):
     coverage=check_coverage(document,complete,start,end)
     sufficient=len(anchors)>=min(3,max(1,len(segments)))
     passed=coverage["passed"] and sufficient and median is not None and abs(median)<=1.5 and (drift is None or abs(drift)<=1.5)
-    return {"passed":passed,"method":"local ASR against source-language subtitles; sampled phrase anchors",
+    return {"passed":bool(passed),"method":"local ASR against source-language subtitles; sampled phrase anchors",
             "anchors":anchors,"median_offset_seconds":median,"drift_seconds":drift,"unmatched_intervals":missed,
             "coverage":coverage,"language":document.language,
             "all_speech_coverage":check_coverage(document,segments,start,end),

@@ -10,7 +10,7 @@ from ..util import digest
 ROOT = Path(__file__).resolve().parents[1]
 HANDLERS = {
     "analysis": ["editorial/prepare.py", "analysis/local_models.py", "analysis/subtitle_sync.py", "ingest/probe.py", "ingest/subtitles.py", "storage/offline.py"],
-    "plan": ["editorial/prepare.py", "analysis/framing.py", "framing/composition.py", "framing/privacy.py", "captions/layout.py", "render/timeline.py", "domain/media.py"],
+    "plan": ["editorial/prepare.py", "editorial/selection.py", "analysis/semantic_model.py", "analysis/framing.py", "framing/composition.py", "framing/privacy.py", "captions/layout.py", "render/timeline.py", "domain/media.py"],
     "render": ["render/compositor.py", "render/design.py", "render/encode.py", "captions/layout.py", "music/mix.py", "framing/privacy.py", "domain/media.py"],
     "qa": ["qa/technical.py", "ingest/probe.py", "music/mix.py", "render/timeline.py"],
     "export": ["jobs/stages.py"],
@@ -28,6 +28,9 @@ def inputs_for(config: Config) -> dict:
              "music": config.music.track, "face_model": config.models.face_detector,
              "asr_manifest": config.models.whisper_dir/"karton-manifest.json"}
     result = {}
+    if config.editing.mode=="automatic":
+        from ..analysis.semantic_model import model_manifest
+        paths["semantic_manifest"]=model_manifest(config)
     for name, path in paths.items():
         if path is not None:
             result[name] = {"path": str(path.resolve()), "sha256": digest(path) if path.is_file() else None}
@@ -51,12 +54,14 @@ def stage_key(stage: str, config: Config, inputs: dict, previous: list[dict]):
     settings = config.model_dump(mode="json")
     if stage == "analysis":
         options = {key: settings[key] for key in ("models", "mode", "subtitles", "resources", "seed")}
+        options["models"]={key:settings["models"][key] for key in ("whisper_dir","asr_device","asr_compute","gpu_index","language")}
         options["subtitles"] = {key: settings["subtitles"][key] for key in ("file", "reference_file", "language", "encoding", "offset_seconds", "verify_sync")}
-        options["intervals"] = [[item.start, item.end] for item in config.editing.episodes]
+        options["intervals"] = [[item.start, item.end] for item in config.editing.episodes] if config.editing.mode=="manual" else []
         assets = {key: inputs.get(key) for key in ("source", "subtitles", "reference_subtitles", "asr_manifest")}
     elif stage == "plan":
         options = {key: settings[key] for key in ("editing", "export", "reframe", "subtitles", "rights", "campaign", "music", "content_profile", "seed")}
-        assets = {key: inputs.get(key) for key in ("face_model", "font", "font_bold", "masks")}
+        options["semantic_model"]={key:settings["models"][key] for key in ("ollama_model","num_ctx")}
+        assets = {key: inputs.get(key) for key in ("face_model", "font", "font_bold", "masks", "semantic_manifest")}
     elif stage == "render":
         options = {key: settings[key] for key in ("music", "export", "campaign")}
         assets = {key: inputs.get(key) for key in ("music", "font", "font_bold", "source")}

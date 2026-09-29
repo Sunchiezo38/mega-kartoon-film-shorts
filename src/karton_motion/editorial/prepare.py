@@ -23,7 +23,7 @@ def analyze(config):
     source_hash=metadata["source_sha256"]
     if config.rights.source_sha256 and config.rights.source_sha256!=source_hash:
         raise ValueError("Source differs from the file whose provenance was confirmed")
-    intervals=[(episode.start,episode.end) for episode in config.editing.episodes]
+    intervals=[(episode.start,episode.end) for episode in config.editing.episodes] if config.editing.mode=="manual" else []
     duration=float(metadata["format"]["duration"])
     if any(not 0<=a<b<=duration for a,b in intervals):
         raise ValueError("An episode exceeds source duration")
@@ -82,8 +82,13 @@ def make_plans(config):
     document=SubtitleDocument.model_validate(analysis["subtitle_document"]) if analysis.get("subtitle_document") else None
     if document and document.sha256!=digest(config.subtitles.file):
         raise ValueError("Subtitles changed: analyze them again")
-    if not config.editing.episodes:
-        raise ValueError("This manual planning path requires editing.episodes")
+    episodes=config.editing.episodes
+    selection_report=None
+    if config.editing.mode=="automatic":
+        from .selection import select
+        episodes,selection_report=select(config,analysis)
+    if not episodes:
+        raise ValueError("No selected episodes are available")
     video=next(stream for stream in analysis["probe"]["streams"] if stream["codec_type"]=="video")
     time_base=Fraction(video["time_base"])
     source=SourceRef(sha256=source_hash,time_base_num=time_base.numerator,time_base_den=time_base.denominator,
@@ -92,7 +97,7 @@ def make_plans(config):
     masks=load_masks(config.masks_file,source_hash) if config.masks_file else Masks(source_sha256=source_hash,tracks=[],
                     notes=["No mask annotations supplied; privacy review is still required"])
     plans=[]
-    for number,episode in enumerate(config.editing.episodes[:config.export.count],1):
+    for number,episode in enumerate(episodes[:config.export.count],1):
         total=frame(episode.end-episode.start)
         if config.export.strict_duration:
             if total!=frame(config.export.duration):
@@ -117,8 +122,9 @@ def make_plans(config):
                                             gain=[GainPoint(frame=0,db=-18),GainPoint(frame=3,db=0),
                                                   GainPoint(frame=total-6,db=0),GainPoint(frame=total,db=-24)])],
                           hooks=hooks,selected_hook=episode.selected_hook,selection_reason=episode.reason,
-                          selection_method="manual",overlays=overlays,seed=config.seed,ads_enabled=config.campaign.enabled,
-                          review_reasons=["Manual episode selection", "Full visual playback and listening remain to be reviewed"])
+                          selection_method=config.editing.mode,overlays=overlays,seed=config.seed,ads_enabled=config.campaign.enabled,
+                          review_reasons=["Manual episode selection" if config.editing.mode=="manual" else "Local semantic selection with sampled frames; human review is required",
+                                          "Full visual playback and listening remain to be reviewed"])
         if config.subtitles.enabled and document:
             timeline.captions=project_subtitles(document,timeline,str(config.font_bold),config.subtitles.size,
                                                config.subtitles.max_lines,masks.mute_intervals)
@@ -133,7 +139,11 @@ def make_plans(config):
         timeline.input_fingerprint=hashlib.sha256(json.dumps(fingerprint,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
         atomic_json(target/"timeline.json",timeline.model_dump(mode="json"))
         atomic_json(target/"hooks.json",{"variants":[hook.model_dump() for hook in hooks],"selected":episode.selected_hook,
-                                         "selection_reason":episode.reason,"method":"manual"})
+                                         "selection_reason":episode.reason,"method":config.editing.mode})
+        if selection_report:
+            candidate=selection_report["accepted"][number-1]
+            atomic_json(target/"candidate.json",candidate)
+            atomic_json(target/"subtitle_sync.json",candidate.get("subtitle_sync") or {})
         atomic_json(target/"framing.json",framing)
         atomic_json(target/"source.json",{"source_sha256":source_hash,"interval":[episode.start,episode.end],
                                           "title":config.rights.title,"attribution":config.rights.attribution})
@@ -141,7 +151,8 @@ def make_plans(config):
         scenes=[{"source":[clip.source_start,clip.source_end],"output_frames":[clip.output_start,clip.output_end],
                  "layout":clip.layout,"reason":clip.reason} for clip in clips]
         atomic_json(target/"scenes.json",scenes)
-        script=f"# {episode.title}\n\nОтбор: ручной, для первого вертикального среза.\n\n{episode.reason}\n\n"
+        method="ручной" if config.editing.mode=="manual" else "автоматический, локальная модель + проверка реплик и выборочных кадров"
+        script=f"# {episode.title}\n\nОтбор: {method}.\n\n{episode.reason}\n\n"
         script+=f"Источник: {episode.start:.3f}–{episode.end:.3f} с. Выход: {total/30:.3f} с, 30 fps.\n\n"
         script+=f"Начало: {episode.beginning}\n\nРазвитие: {episode.development}\n\nРазвязка: {episode.resolution}\n\n"
         script+="## Хуки\n\n"+"\n".join(f"{index+1}. {text}" for index,text in enumerate(episode.hooks))
@@ -152,7 +163,8 @@ def make_plans(config):
         (target/"storyboard.md").write_text(script,encoding="utf-8")
         plans.append({"reel":number,"duration":total/30,"source_interval":[episode.start,episode.end],
                       "shots":len(clips),"captions":len(timeline.captions),"performance":meter.result})
-    result={"schema_version":2,"plans":plans,"selection_method":"manual","rejected":[]}
+    result={"schema_version":2,"plans":plans,"selection_method":config.editing.mode,
+            "rejected":selection_report["rejected"] if selection_report else []}
     atomic_json(config.work_dir/"local/plan_report.json",result)
-    log("plan","complete",reels=len(plans),selection="manual")
+    log("plan","complete",reels=len(plans),selection=config.editing.mode)
     return result
