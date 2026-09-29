@@ -12,7 +12,9 @@ from .text import find_private, redact_tree
 
 def merge_intervals(intervals):
     output = []
-    for start, end in sorted(intervals):
+    # Timeline intervals deserialize as tuples while mask files use lists.
+    # Normalize before sorting so merged editorial revisions accept both.
+    for start, end in sorted((float(start), float(end)) for start, end in intervals):
         if end <= start:
             continue
         if output and start <= output[-1][1]:

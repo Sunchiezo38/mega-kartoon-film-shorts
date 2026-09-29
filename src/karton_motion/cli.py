@@ -15,6 +15,10 @@ def main(argv=None):
     sub = parser.add_subparsers(dest="command", required=True)
     from .jobs.cli import arguments as job_arguments
     job_arguments(sub)
+    studio = sub.add_parser("studio", help="Открыть локальный интерфейс монтажа")
+    studio.add_argument("--config", type=Path, default=Path("config.yaml"))
+    studio.add_argument("--port", type=int, default=8765)
+    studio.add_argument("--open", action="store_true")
     doctor = sub.add_parser("doctor")
     doctor.add_argument("--report", type=Path, default=Path("local/doctor.json"))
     probe = sub.add_parser("probe")
@@ -35,7 +39,11 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         with Timer() as timer:
-            if args.command == "doctor":
+            if args.command == "studio":
+                from .ui.server import serve
+                serve(args.config,args.port,args.open)
+                return 0
+            elif args.command == "doctor":
                 from .qa.doctor import doctor
                 result = doctor(Path.cwd())
                 atomic_json(args.report, result)

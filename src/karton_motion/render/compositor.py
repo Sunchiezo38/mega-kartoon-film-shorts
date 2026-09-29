@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -190,6 +191,9 @@ def render_timeline(config,timeline,analysis,plans,reel=1,production=False,desti
         checkpoints.update(clip.output_start for clip in timeline.clips)
         sample_dir=output/"frames";sample_dir.mkdir(exist_ok=True)
         def frames():
+            from ..jobs.progress import report as progress
+            batch_index=int(os.environ.get("KARTON_RENDER_INDEX","0"))
+            batch_count=int(os.environ.get("KARTON_RENDER_COUNT","1"))
             for clip in timeline.clips:
                 for offset,raw in enumerate(decoded_frames(config.source,clip,video["width"],video["height"])):
                     index=clip.output_start+offset
@@ -204,6 +208,9 @@ def render_timeline(config,timeline,analysis,plans,reel=1,production=False,desti
                         image.save(output/"cover.jpg",quality=95)
                     if index in checkpoints:
                         image.save(sample_dir/f"frame-{index:04d}.jpg",quality=92)
+                    if index%30==0:
+                        progress(config.work_dir,"render",(batch_index+index/timeline.total_frames)/batch_count,
+                                 frame=index,total_frames=timeline.total_frames,reel=reel)
                     yield image
         encode_frames(frames(),output/"video.mp4",timeline.total_frames,audio,timeline.style.crf)
     for name in ("timeline.json","hooks.json","scenes.json","storyboard.md","provenance.json","source.json","framing.json","candidate.json","subtitle_sync.json","privacy.json","privacy-performance.json","masks.json"):

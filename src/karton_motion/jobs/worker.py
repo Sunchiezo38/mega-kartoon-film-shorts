@@ -46,6 +46,8 @@ def run_stage(store, row, stage, key, config):
     logpath = config.work_dir/"processing.jsonl"
     group = None
     process = None
+    last_progress = None
+    (config.work_dir/"progress.json").unlink(missing_ok=True)
     try:
         with logpath.open("ab") as output:
             process = subprocess.Popen(command, stdout=output, stderr=output, env=environment,
@@ -55,6 +57,12 @@ def run_stage(store, row, stage, key, config):
             while process.poll() is None:
                 if store.heartbeat(job_id, lease) == "cancel_requested":
                     raise InterruptedError("Cancellation requested")
+                progress_path=config.work_dir/"progress.json"
+                if progress_path.is_file():
+                    progress=read_json(progress_path)
+                    if progress.get("job_id")==job_id and progress.get("stage")==stage and progress!=last_progress:
+                        store.progress(job_id,lease,stage,float(progress.get("fraction",0)))
+                        last_progress=progress
                 time.sleep(.25)
             if store.get(job_id)["state"] == "cancel_requested":
                 raise InterruptedError("Cancellation requested")

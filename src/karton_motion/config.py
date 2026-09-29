@@ -237,7 +237,7 @@ class Config(Strict):
         return errors
 
 
-def load_config(path: Path) -> Config:
+def load_config(path: Path, *, validate_inputs: bool = True) -> Config:
     data = yaml.safe_load(path.read_text(encoding="utf-8-sig"))
     config = Config.model_validate(data)
     base = path.resolve().parent
@@ -251,6 +251,10 @@ def load_config(path: Path) -> Config:
             val = getattr(obj, name)
             if val is not None and not val.is_absolute():
                 setattr(obj, name, (base / val).resolve())
+    # The editor can start with an empty library. CLI processing keeps strict
+    # input validation; a newly imported UI source is probed before submission.
+    if not validate_inputs:
+        return config
     if not config.source.is_file():
         raise ValueError("Исходное видео не найдено по source в конфиге")
     if config.source.suffix.lower() == ".insv":

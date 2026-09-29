@@ -269,6 +269,32 @@
       "commercial_review": "Metadata and local license-file evidence recorded; packaged distribution requires component and bundled-library review"
     },
     {
+      "name": "greenlet",
+      "version": "3.5.6",
+      "license_expression": "MIT AND PSF-2.0",
+      "declared_license_summary": null,
+      "license_classifiers": [],
+      "sources": [
+        "Homepage, https://greenlet.readthedocs.io",
+        "Documentation, https://greenlet.readthedocs.io",
+        "Repository, https://github.com/python-greenlet/greenlet",
+        "Issues, https://github.com/python-greenlet/greenlet/issues",
+        "Changelog, https://greenlet.readthedocs.io/en/latest/changes.html"
+      ],
+      "license_files": [
+        {
+          "name": "greenlet-3.5.6.dist-info/licenses/LICENSE",
+          "sha256": "ab977b654605670319509481ece49198f405a129372ac38c96f51cd96c2f452e"
+        },
+        {
+          "name": "greenlet-3.5.6.dist-info/licenses/LICENSE.PSF",
+          "sha256": "69efa689cc7aec7736236d3039c1d665e4b0c734a5bfea5abf633023abb2fff4"
+        }
+      ],
+      "distribution": "Installed by setup; third-party binaries are not shipped in this repository",
+      "commercial_review": "Metadata and local license-file evidence recorded; packaged distribution requires component and bundled-library review"
+    },
+    {
       "name": "h11",
       "version": "0.16.0",
       "license_expression": null,
@@ -666,6 +692,37 @@
       "commercial_review": "Metadata and local license-file evidence recorded; packaged distribution requires component and bundled-library review"
     },
     {
+      "name": "playwright",
+      "version": "1.55.0",
+      "license_expression": "Apache-2.0",
+      "declared_license_summary": null,
+      "license_classifiers": [],
+      "sources": [
+        "homepage, https://github.com/Microsoft/playwright-python",
+        "Release notes, https://github.com/microsoft/playwright-python/releases"
+      ],
+      "license_files": [
+        {
+          "name": "playwright-1.55.0.dist-info/licenses/LICENSE",
+          "sha256": "7fab1461b41970ff376f1c9303a637076bfaaeb71cd12dd3a1c44aaf59a1a2b9"
+        },
+        {
+          "name": "playwright/driver/LICENSE",
+          "sha256": "2a40a9b2f0840d2f53cec4bb4d4a1e23f22ce67ded24b245c212e41f066a2ff2"
+        },
+        {
+          "name": "playwright/driver/package/LICENSE",
+          "sha256": "45873d00a0dd243596deb4aa23b2493b3d1f0671921bf2538ea431d7380220eb"
+        },
+        {
+          "name": "playwright/driver/package/NOTICE",
+          "sha256": "6d602191187b35b9b01d2cffa01c8469c2c8d9de8a96f1bf868e0f264f51c81d"
+        }
+      ],
+      "distribution": "Installed by setup; third-party binaries are not shipped in this repository",
+      "commercial_review": "Metadata and local license-file evidence recorded; packaged distribution requires component and bundled-library review"
+    },
+    {
       "name": "pluggy",
       "version": "1.6.0",
       "license_expression": null,
@@ -760,6 +817,27 @@
         {
           "name": "pydantic_core-2.33.2.dist-info/licenses/LICENSE",
           "sha256": "fbe7f615f18d135c07000e5a86325db27f42c7729699ef166ac1f7a3f4586bf4"
+        }
+      ],
+      "distribution": "Installed by setup; third-party binaries are not shipped in this repository",
+      "commercial_review": "Metadata and local license-file evidence recorded; packaged distribution requires component and bundled-library review"
+    },
+    {
+      "name": "pyee",
+      "version": "13.0.1",
+      "license_expression": null,
+      "declared_license_summary": "MIT",
+      "license_classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "sources": [
+        "Repository, https://github.com/jfhbrook/pyee",
+        "Documentation, https://pyee.readthedocs.io"
+      ],
+      "license_files": [
+        {
+          "name": "pyee-13.0.1.dist-info/licenses/LICENSE",
+          "sha256": "1ff556ca206b107f10e1c562ae454d3292e0296c3510eb90eb7f114caee32a66"
         }
       ],
       "distribution": "Installed by setup; third-party binaries are not shipped in this repository",

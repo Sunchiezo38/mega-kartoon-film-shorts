@@ -99,6 +99,12 @@ def make_plans(config):
     manual_masks=load_masks(config.masks_file,source_hash) if config.masks_file else Masks(source_sha256=source_hash,tracks=[],
                     notes=["No mask annotations supplied; privacy review is still required"])
     plans=[]
+    revision=None
+    if config.editorial_file:
+        from .revision import load_revision
+        revision=load_revision(config.editorial_file,source_hash)
+        if len(episodes)!=1:
+            raise ValueError("An editorial revision must contain one output episode")
     for number,episode in enumerate(episodes[:config.export.count],1):
         total=frame(episode.end-episode.start)
         if config.export.strict_duration:
@@ -108,7 +114,13 @@ def make_plans(config):
             raise ValueError("Episode lies outside the configured duration budget")
         target=config.work_dir/f"local/plans/reel-{number:02d}"
         with ResourceMonitor(stage="framing",report=target/"framing-performance.json") as meter:
-            clips,framing=build_clips(config,episode.start,episode.end,video,source_hash)
+            if revision:
+                if revision.total_frames!=total or min(c.source_start for c in revision.clips)<episode.start-1e-6 or max(c.source_end for c in revision.clips)>episode.end+1e-6:
+                    raise ValueError("Editorial revision lies outside its declared episode")
+                clips=revision.clips
+                framing={"source":"editorial_revision","shots":len(clips),"cache_hit":False}
+            else:
+                clips,framing=build_clips(config,episode.start,episode.end,video,source_hash)
         masks,privacy_report=plan_privacy(config,analysis,episode,clips,manual_masks,target)
         if config.privacy.redact_text:
             episode=type(episode).model_validate(redact_tree(episode.model_dump()))
@@ -143,6 +155,30 @@ def make_plans(config):
                                       words=[Word(**word) for word in cue["words"]],highlight="phrase",origin="asr") for cue in cues]
         if config.privacy.redact_text:
             timeline=Timeline.model_validate(redact_tree(timeline.model_dump(mode="json")))
+        if revision:
+            timeline=revision.model_copy(deep=True)
+            timeline.masks=[*timeline.masks,*[track for track in masks.tracks if track not in timeline.masks]]
+            from ..privacy.plan import merge_intervals
+            timeline.mute_intervals=[tuple(pair) for pair in merge_intervals([*timeline.mute_intervals,*masks.mute_intervals])]
+            # A private identifier typed into a caption also requires an audio
+            # review/mute at the corresponding source interval before export.
+            from ..privacy.text import find_private
+            for cue in timeline.captions:
+                if find_private(cue.text):
+                    for clip in timeline.clips:
+                        a,b=max(cue.start,clip.output_start),min(cue.end,clip.output_end)
+                        if b>a:timeline.mute_intervals.append((clip.source_start+(a-clip.output_start)/30*clip.speed,
+                                                             clip.source_start+(b-clip.output_start)/30*clip.speed))
+            timeline=Timeline.model_validate(redact_tree(timeline.model_dump(mode="json")))
+            hooks=timeline.hooks
+            masks.tracks=timeline.masks
+            masks.mute_intervals=[list(pair) for pair in timeline.mute_intervals]
+            privacy_report["mask_tracks"]=len(masks.tracks)
+            privacy_report["mute_intervals"]=masks.mute_intervals
+            privacy_report["editorial_revision"]=True
+            atomic_json(target/"privacy.json",redact_tree(privacy_report))
+            atomic_json(target/"masks.json",masks.model_dump(mode="json"))
+            atomic_json(target/"revision.json",{"base_timeline_sha256":read_json(config.editorial_file)["base_timeline_sha256"],"requires_new_review":True})
         fingerprint={"timeline":timeline.model_dump(mode="json"),"music":config.music.model_dump(mode="json"),
                      "subtitle_sync":analysis.get("sync_reports",[])}
         timeline.input_fingerprint=hashlib.sha256(json.dumps(fingerprint,sort_keys=True,ensure_ascii=False).encode()).hexdigest()

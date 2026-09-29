@@ -1,5 +1,9 @@
-from karton_motion.privacy.plan import speech_mutes
+from karton_motion.privacy.plan import speech_mutes, merge_intervals
 from karton_motion.privacy.text import redact_tree
+
+
+def test_revision_mutes_merge_timeline_tuples_with_mask_json_lists():
+    assert merge_intervals([(1,3),[1,3],[2,4],(5,6)])==[[1.0,4.0],[5.0,6.0]]
 
 
 def test_private_subtitle_with_uncertain_alignment_mutes_complete_phrase():

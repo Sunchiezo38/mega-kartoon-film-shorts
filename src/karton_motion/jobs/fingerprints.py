@@ -27,6 +27,7 @@ def inputs_for(config: Config) -> dict:
              "font_bold": config.font_bold, "masks": config.masks_file,
              "music": config.music.track, "face_model": config.models.face_detector,
              "asr_manifest": config.models.whisper_dir/"karton-manifest.json"}
+    paths["editorial_revision"]=config.editorial_file
     if config.privacy.scan_visual:
         paths["ocr_manifest"]=config.privacy.ocr_dir/"manifest.json"
     result = {}
@@ -63,13 +64,14 @@ def stage_key(stage: str, config: Config, inputs: dict, previous: list[dict]):
     elif stage == "plan":
         options = {key: settings[key] for key in ("editing", "export", "reframe", "subtitles", "rights", "campaign", "music", "content_profile", "privacy", "seed")}
         options["semantic_model"]={key:settings["models"][key] for key in ("ollama_model","num_ctx")}
-        assets = {key: inputs.get(key) for key in ("face_model", "font", "font_bold", "masks", "semantic_manifest", "ocr_manifest")}
+        assets = {key: inputs.get(key) for key in ("face_model", "font", "font_bold", "masks", "semantic_manifest", "ocr_manifest", "editorial_revision")}
     elif stage == "render":
         options = {key: settings[key] for key in ("music", "export", "campaign")}
         assets = {key: inputs.get(key) for key in ("music", "font", "font_bold", "source")}
     else:
         options, assets = {}, {}
     handlers = {name: digest(ROOT/name) for name in HANDLERS[stage]}
+    if stage=="plan":handlers["editorial/revision.py"]=digest(ROOT/"editorial/revision.py")
     handlers["jobs/stages.py"] = digest(ROOT/"jobs/stages.py")
     return content_key({"schema": 1, "stage": stage, "options": options, "assets": assets,
                         "upstream": previous, "handlers": handlers})

@@ -159,6 +159,16 @@ class QueueStore:
             self._event(db, job_id, state)
         return self.get(job_id)
 
+    def progress(self, job_id, lease, stage, fraction):
+        if stage not in STAGES or not 0 <= fraction < 1:
+            return
+        with self.connection(transaction=True) as db:
+            row = self._owned(db, job_id, lease, allow_cancel=True)
+            if row["stage"] != stage:
+                return
+            value = (STAGES.index(stage)+fraction)/len(STAGES)
+            db.execute("UPDATE jobs SET progress=MAX(progress,?),updated_utc=? WHERE id=?", (value,utc_now(),job_id))
+
     def resume(self, job_id):
         with self.connection(transaction=True) as db:
             row = db.execute("SELECT state FROM jobs WHERE id=?", (job_id,)).fetchone()

@@ -1,0 +1,29 @@
+{
+  "passed": true,
+  "playback": {
+    "time": 1.495914,
+    "width": 1080,
+    "height": 1920,
+    "duration": 42.5,
+    "ready": 4
+  },
+  "revision_job": "1e32a67be87b4adb9a46",
+  "revision_checks": {
+    "hook_changed": true,
+    "crop_changed": true,
+    "old_result_retained": true,
+    "new_review_required": true,
+    "real_render_completed": true,
+    "frame_progress_observed": true
+  },
+  "javascript_errors": [],
+  "full_visual_playback_reviewed": false,
+  "human_listening_reviewed": false,
+  "public_uploads": 0,
+  "date": "2026-09-29",
+  "version": "0.3.0",
+  "unit_tests_passed": 69,
+  "launcher_smoke_test": true,
+  "empty_workspace_test": true,
+  "import_to_render_browser_acceptance": false
+}

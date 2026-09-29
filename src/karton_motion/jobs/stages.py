@@ -32,7 +32,9 @@ def execute(stage, config):
         if not plans:
             raise ValueError("No acceptable episodes; no empty export will be produced")
         reels = []
-        for plan in plans:
+        for batch_index,plan in enumerate(plans):
+            os.environ["KARTON_RENDER_INDEX"]=str(batch_index)
+            os.environ["KARTON_RENDER_COUNT"]=str(len(plans))
             number = plan["reel"]
             render_reel(config, number, destination=staging/f"reel-{number:02d}")
             reels.append({"reel": number, "directory": (complete/f"reel-{number:02d}").relative_to(root).as_posix()})

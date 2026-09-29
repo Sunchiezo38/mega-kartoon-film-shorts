@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "karton-motion-studio"
-version = "0.2.0"
+version = "0.3.0"
 description = "Local, reproducible video editorial and motion pipeline"
 requires-python = ">=3.11"
 dependencies = [
@@ -18,9 +18,13 @@ karton = "karton_motion.cli:main"
 
 [project.optional-dependencies]
 test = ["pytest==8.4.2"]
+ui-test = ["playwright==1.55.0"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+karton_motion = ["ui/static/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
