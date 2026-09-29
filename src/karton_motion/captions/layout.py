@@ -1,6 +1,7 @@
-from PIL import ImageDraw
+from PIL import Image, ImageDraw
 from ..motion.renderer import font,wrap
 from ..render.timeline import frame
+from ..domain.media import Caption
 
 
 def overlaps(a,b,c,d):
@@ -57,3 +58,102 @@ def srt(cues):
         ms=round(n*1000/30);sec,ms=divmod(ms,1000);minutes,sec=divmod(sec,60);hours,minutes=divmod(minutes,60)
         return f"{hours:02}:{minutes:02}:{sec:02},{ms:03}"
     return "\n\n".join(f"{i+1}\n{stamp(g['start'])} --> {stamp(g['end'])}\n"+" ".join(w["text"] for w in g["words"]) for i,g in enumerate(cues))+"\n"
+
+
+def balanced_lines(text, face, width=900, max_lines=2):
+    text=" ".join(text.split())
+    if face.getlength(text)<=width:
+        return [text]
+    if max_lines==1:
+        raise ValueError("Subtitle phrase exceeds the configured line width")
+    words=text.split()
+    options=[]
+    for split in range(1,len(words)):
+        left,right=" ".join(words[:split])," ".join(words[split:])
+        a,b=face.getlength(left),face.getlength(right)
+        if max(a,b)<=width:
+            penalty=abs(a-b)+ (150 if len(words[split-1])<=2 else 0)
+            options.append((penalty,[left,right]))
+    if not options:
+        raise ValueError("Subtitle phrase requires more than two readable lines")
+    return min(options,key=lambda item:item[0])[1]
+
+
+def project_subtitles(document,timeline,font_path,size=58,max_lines=2,mutes=()):
+    """Preserve phrase timestamps; do not invent word alignment from an SRT."""
+    face=font(font_path,size)
+    result=[]
+    for cue in document.cues:
+        a,b=cue.start_ms/1000,cue.end_ms/1000
+        if any(overlaps(a,b,x,y) for x,y in mutes):
+            continue
+        mapped=[]
+        for clip in timeline.clips:
+            left,right=max(a,clip.source_start),min(b,clip.source_end)
+            if right<=left:
+                continue
+            start,end=clip.source_to_frame(left),clip.source_to_frame(right)
+            if mapped and mapped[-1][1]==start:
+                mapped[-1][1]=end
+            else:
+                mapped.append([start,end])
+        if not mapped:
+            continue
+        try:
+            balanced_lines(cue.text,face,max_lines=max_lines)
+            chunks=[cue.text]
+        except ValueError:
+            chunks=[];current=[]
+            for word in cue.text.split():
+                try:
+                    balanced_lines(" ".join(current+[word]),face,max_lines=max_lines)
+                except ValueError:
+                    if not current:
+                        raise ValueError("A subtitle token is too wide to display safely")
+                    chunks.append(" ".join(current));current=[]
+                current.append(word)
+            if current:chunks.append(" ".join(current))
+        for start,end in mapped:
+            cursor=start
+            total=sum(len(chunk) for chunk in chunks)
+            used=0
+            for index,chunk in enumerate(chunks):
+                used+=len(chunk)
+                boundary=end if index==len(chunks)-1 else start+round((end-start)*used/total)
+                if boundary<=cursor:
+                    raise ValueError("Subtitle phrase is too short for its readable text")
+                result.append(Caption(start=cursor,end=boundary,text=chunk,highlight="phrase",origin="subtitle"))
+                cursor=boundary
+    result.sort(key=lambda cue:cue.start)
+    for left,right in zip(result,result[1:]):
+        if left.end>right.start:
+            raise ValueError("Overlapping subtitle phrases: resolve the source dialogue before rendering")
+    return result
+
+
+def draw_timeline_captions(image,cues,index,font_path,style):
+    cue=next((item for item in cues if item.start<=index<item.end),None)
+    if cue is None:
+        return image
+    face=font(font_path,style.caption_size)
+    lines=balanced_lines(cue.text,face,max_lines=style.caption_max_lines)
+    line_height=style.caption_size+17
+    block_width=round(max(face.getlength(line) for line in lines))+60
+    block_height=len(lines)*line_height+28
+    left=(1080-block_width)//2
+    top=1632-block_height
+    layer=Image.new("RGBA",image.size,(0,0,0,0));draw=ImageDraw.Draw(layer)
+    draw.rounded_rectangle((left,top,left+block_width,top+block_height),radius=22,fill=(9,11,16,218))
+    draw.rounded_rectangle((left,top+18,left+4,top+block_height-18),radius=2,fill=style.accent)
+    for row,line in enumerate(lines):
+        x=(1080-face.getlength(line))/2
+        draw.text((round(x),top+11+row*line_height),line,font=face,fill="#F6F6F8",stroke_width=1,stroke_fill="#101115")
+    return Image.alpha_composite(image.convert("RGBA"),layer).convert("RGB")
+
+
+def export_srt(captions):
+    def stamp(n):
+        milliseconds=round(n*1000/30)
+        seconds,ms=divmod(milliseconds,1000);minutes,seconds=divmod(seconds,60);hours,minutes=divmod(minutes,60)
+        return f"{hours:02}:{minutes:02}:{seconds:02},{ms:03}"
+    return "\n\n".join(f"{index+1}\n{stamp(cue.start)} --> {stamp(cue.end)}\n{cue.text}" for index,cue in enumerate(captions))+"\n"

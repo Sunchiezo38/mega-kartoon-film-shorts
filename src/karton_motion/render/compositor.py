@@ -51,6 +51,8 @@ def render_reel(config,reel=1,production=False,variant=None):
     analysis=read_json(config.work_dir/"local/analysis.json")
     plans=config.work_dir/f"local/plans/reel-{reel:02d}"
     timeline=Timeline.model_validate(read_json(plans/"timeline.json"))
+    if timeline.selection_method!="legacy":
+        return render_timeline(config,timeline,analysis,plans,reel,production)
     if digest(config.source)!=timeline.source_sha256:
         raise ValueError("Исходник изменился, таймлайн устарел")
     masks=load_masks(config.masks_file,timeline.source_sha256)
@@ -130,4 +132,91 @@ def render_reel(config,reel=1,production=False,variant=None):
 <p><a href="storyboard.md">Раскадровка</a> · <a href="render_report.json">Отчёт</a> · <a href="timeline.json">Таймлайн</a></p>
 <p>Проверьте весь ролик, речь и непрозрачные маски, затем исправьте карту масок локально.</p></html>''',encoding="utf-8")
     log("render","complete",elapsed_sec=report["elapsed_sec"],master_cache="hit" if cache_hit else "miss")
+    return report
+
+
+def render_timeline(config,timeline,analysis,plans,reel=1,production=False):
+    """One frame generator for previews and final encodes of timeline v2."""
+    from ..performance import ResourceMonitor
+    from ..framing.privacy import Masks
+    from ..captions.layout import draw_timeline_captions,export_srt
+    from .design import compose_timeline,draw_overlays
+    from ..storage.cache import Cache
+    from ..music.mix import audio_cache_key
+    if len(timeline.sources)!=1 or any(clip.source_id!=timeline.sources[0].id for clip in timeline.clips):
+        raise ValueError("This renderer requires one source per job; multi-source assembly is not enabled")
+    if digest(config.source)!=timeline.source_sha256:
+        raise ValueError("Source changed since planning")
+    settings={"timeline":timeline.model_copy(update={"input_fingerprint":""}).model_dump(mode="json"),
+              "music":config.music.model_dump(mode="json"),"subtitle_sync":analysis.get("sync_reports",[])}
+    expected=hashlib.sha256(json.dumps(settings,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
+    if expected!=timeline.input_fingerprint:
+        raise ValueError("Render settings changed since planning; run plan again")
+    for name,path in (("font-regular",config.font),("font-bold",config.font_bold)):
+        asset=next((item for item in timeline.assets if item.id==name),None)
+        if asset is None or digest(path)!=asset.sha256:
+            raise ValueError("Font differs from the timeline asset")
+    if production:
+        errors=config.publication_errors()
+        if errors:raise ValueError("; ".join(errors))
+        reviewed_masks=load_masks(config.masks_file,timeline.source_sha256) if config.masks_file else None
+        if reviewed_masks is None or not all(reviewed_masks.reviewed(clip.source_start,clip.source_end) for clip in timeline.clips):
+            raise ValueError("Privacy has not been reviewed for this output")
+        if reviewed_masks.tracks!=timeline.masks or [tuple(pair) for pair in reviewed_masks.mute_intervals]!=timeline.mute_intervals:
+            raise ValueError("Privacy annotations changed since planning; rebuild the timeline")
+    masks=Masks(source_sha256=timeline.source_sha256,tracks=timeline.masks,mute_intervals=timeline.mute_intervals)
+    output=config.work_dir/("out" if production else "previews/reels")/f"reel-{reel:02d}"
+    output.mkdir(parents=True,exist_ok=True)
+    video=next(stream for stream in analysis["probe"]["streams"] if stream["codec_type"]=="video")
+    cache=config.work_dir/"cache/audio"/audio_cache_key(config,timeline,analysis["transcript"])
+    cached=False
+    if (cache/"manifest.json").is_file() and (cache/"mix.wav").is_file():
+        manifest=read_json(cache/"manifest.json")
+        cached=manifest.get("sha256")==digest(cache/"mix.wav") and (cache/"audio_report.json").is_file()
+    with ResourceMonitor(stage="render",report=output/"performance.json") as meter:
+        if not cached:
+            audio,audio_report=mix_audio(config,timeline,masks,analysis["transcript"],cache)
+            atomic_json(cache/"manifest.json",{"status":"complete","sha256":digest(audio)})
+        else:
+            audio=cache/"mix.wav";audio_report=read_json(cache/"audio_report.json")
+        ad_spec=direct(config) if timeline.ads_enabled else None
+        ad_panel=panel(ad_spec) if ad_spec else None
+        checkpoints={0,15,45,89,90,timeline.total_frames-90,timeline.total_frames-1}
+        checkpoints.update(clip.output_start for clip in timeline.clips)
+        sample_dir=output/"frames";sample_dir.mkdir(exist_ok=True)
+        def frames():
+            for clip in timeline.clips:
+                for offset,raw in enumerate(decoded_frames(config.source,clip,video["width"],video["height"])):
+                    index=clip.output_start+offset
+                    seconds=clip.source_start+offset/30*clip.speed
+                    image=compose_timeline(apply_masks(raw,seconds,masks),clip,index,timeline.style)
+                    image=draw_overlays(image,timeline,index,str(config.font),str(config.font_bold))
+                    image=draw_timeline_captions(image,timeline.captions,index,str(config.font_bold),timeline.style)
+                    if ad_spec:
+                        ad=next((slot for slot in timeline.slots if slot.kind=="ad" and slot.start<=index<slot.end),None)
+                        if ad:image=composite(image,ad_spec,index-ad.start,ad_panel)
+                    if index==45:
+                        image.save(output/"cover.jpg",quality=95)
+                    if index in checkpoints:
+                        image.save(sample_dir/f"frame-{index:04d}.jpg",quality=92)
+                    yield image
+        encode_frames(frames(),output/"video.mp4",timeline.total_frames,audio,timeline.style.crf)
+    for name in ("timeline.json","hooks.json","scenes.json","storyboard.md","provenance.json","source.json","framing.json"):
+        if (plans/name).is_file():shutil.copy2(plans/name,output/name)
+    atomic_json(output/"captions.json",[cue.model_dump() for cue in timeline.captions])
+    (output/"captions.srt").write_text(export_srt(timeline.captions),encoding="utf-8")
+    (output/"ATTRIBUTION.txt").write_text(config.rights.attribution+"\n"+config.rights.evidence_url+"\n",encoding="utf-8")
+    report={"status":"rendered_for_review","draft":not production,"publish_ready":False,
+            "source_sha256":timeline.source_sha256,"video_sha256":digest(output/"video.mp4"),
+            "timeline_sha256":digest(plans/"timeline.json"),"duration_sec":timeline.total_frames/30,
+            "total_frames":timeline.total_frames,"fps":30,"selection_method":timeline.selection_method,
+            "audio":audio_report,"audio_cache_hit":cached,"performance":meter.result,
+            "privacy_reviewed":False,"full_playback_reviewed":False,"listening_reviewed":False,
+            "manual_review_reasons":timeline.review_reasons,
+            "advertising_enabled":timeline.ads_enabled,"subtitle_sync":analysis.get("sync_reports",[])}
+    atomic_json(output/"render_report.json",report)
+    (output/"index.html").write_text('''<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Монтажная студия · Предпросмотр</title><style>body{margin:0;background:#101115;color:#f4f4f8;font:16px system-ui;display:flex;gap:40px;justify-content:center;padding:32px;flex-wrap:wrap}video{height:86vh;max-width:100%;border-radius:18px}main{max-width:460px;padding-top:30px}h1{font-size:32px;letter-spacing:-1px}a{color:#d7f75b}p{line-height:1.6}.tag{color:#989ba8;font-size:13px}ul{padding-left:20px;line-height:2.2}</style>
+<video controls preload="metadata" src="video.mp4" poster="cover.jpg"></video><main><p class="tag">ЛОКАЛЬНАЯ МОНТАЖНАЯ СТУДИЯ</p><h1>Один законченный эпизод.</h1><p>Проверьте начало, развязку, кадрирование, субтитры и звук. Публичная отправка отключена.</p><ul><li><a href="video.mp4">MP4</a></li><li><a href="cover.jpg">Обложка</a></li><li><a href="storyboard.md">Монтажный план</a></li><li><a href="hooks.json">Три хука</a></li><li><a href="render_report.json">Отчёт рендера</a></li><li><a href="qa_report.json">Проверка качества</a></li><li><a href="ATTRIBUTION.txt">Авторство исходника</a></li></ul></main></html>''',encoding="utf-8")
+    log("render","complete",elapsed_sec=meter.result["elapsed_sec"],frames=timeline.total_frames,output=str(output/"video.mp4"))
     return report

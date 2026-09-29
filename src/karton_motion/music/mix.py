@@ -55,19 +55,45 @@ def sound_design(path,duration,seed=38):
     save_wave(path,data)
 
 
+def continuous_audio_clips(clips):
+    result=[]
+    for clip in clips:
+        if result and result[-1].source_id==clip.source_id and abs(result[-1].source_end-clip.source_start)<1e-4 and result[-1].output_end==clip.output_start and result[-1].speed==clip.speed:
+            previous=result[-1]
+            result[-1]=previous.model_copy(update={"source_end":clip.source_end,"source_out":clip.source_out,
+                                                   "output_end":clip.output_end,"crop":[]})
+        else:
+            result.append(clip.model_copy())
+    return result
+
+
+def audio_cache_key(config,timeline,transcript):
+    import hashlib
+    import json
+    from ..util import digest
+    content={"source":timeline.source_sha256,"clips":[clip.model_dump(exclude={"crop","reason","layout"}) for clip in continuous_audio_clips(timeline.clips)],
+             "mute_intervals":timeline.mute_intervals,"automation":[layer.model_dump() for layer in timeline.audio],
+             "music":config.music.model_dump(mode="json"),"version":"audio-v3-continuous-source",
+             "track_sha256":digest(config.music.track) if config.music.track and config.music.track.is_file() else None,
+             "speech":transcript["segments"] if config.music.backend!="none" else None}
+    return hashlib.sha256(json.dumps(content,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
+
+
 def mix_audio(config,timeline,masks,transcript,folder):
     folder.mkdir(parents=True,exist_ok=True)
     duration=timeline.total_frames/30
     cuts=[]
-    for i,clip in enumerate(timeline.clips):
+    for i,clip in enumerate(continuous_audio_clips(timeline.clips)):
         cut=folder/f"audio-cut-{i}.wav"
-        filt=f"atrim=start={clip.source_start}:end={clip.source_end},asetpts=PTS-STARTPTS"
+        filt=f"atrim=start=0:end={clip.source_end-clip.source_start},asetpts=PTS-STARTPTS"
         if clip.speed!=1:filt+=f",atempo={clip.speed}"
         for start,end in masks.mute_intervals:
             a=max(start,clip.source_start);b=min(end,clip.source_end)
             if b>a:filt+=f",volume=0:enable='between(t,{(a-clip.source_start)/clip.speed},{(b-clip.source_start)/clip.speed})'"
         try:
-            run(["ffmpeg","-v","error","-y","-i",config.source,"-vn","-af",filt,
+            filt+=f",apad,atrim=duration={(clip.output_end-clip.output_start)/30}"
+            run(["ffmpeg","-v","error","-y","-ss",clip.source_start,"-t",clip.source_end-clip.source_start,
+                 "-protocol_whitelist","file,pipe,crypto,data","-i",config.source,"-vn","-af",filt,
                  "-ar","48000","-ac","2","-c:a","pcm_s16le",cut])
         except RuntimeError:
             # Missing audio is a supported action/no-speech input; probe decides, not arbitrary errors.
@@ -83,6 +109,11 @@ def mix_audio(config,timeline,masks,transcript,folder):
     speech=np.pad(speech,((0,max(0,total-len(speech))),(0,0)))[:total]
     backend=config.music.backend
     metrics={"backend":backend,"measured_bpm":None,"beat_confidence":0,"ducking_control":"ASR speech intervals, not raw sound energy"}
+    if backend!="none" and config.music.source_contains_music!="no" and not config.music.allow_layering:
+        metrics["requested_backend"]=backend
+        metrics["backend"]="none"
+        metrics["fallback_reason"]="Original music is present or unclassified; automatic music layering is disabled"
+        backend="none"
     track=None
     if backend=="ace_step":
         from .providers import generated_track
@@ -123,6 +154,18 @@ def mix_audio(config,timeline,masks,transcript,folder):
         fade=min(48000,total//4)
         envelope[:fade]*=np.linspace(0,1,fade);envelope[-fade:]*=np.linspace(1,0,fade)
         speech+=music*envelope[:,None]
+    if timeline.audio:
+        original=next((layer for layer in timeline.audio if layer.role=="original"),None)
+        if original and original.gain:
+            sample_points=[point.frame/30*48000 for point in original.gain]
+            amplitudes=[10**(point.db/20) for point in original.gain]
+            envelope=np.interp(np.arange(total),sample_points,amplitudes)
+            speech*=envelope[:,None]
+    peak=float(np.max(np.abs(speech))) if len(speech) else 0
+    metrics["pre_normalization_peak"]=peak
+    if peak>0.98:
+        speech*=0.98/peak
+        metrics["pre_normalization_attenuation_db"]=round(float(20*np.log10(0.98/peak)),3)
     raw=folder/"mix-raw.wav";save_wave(raw,speech)
     target=folder/"mix.wav"
     # Leave headroom for AAC reconstruction; QA measures the final encoded file.

@@ -1,25 +1,43 @@
-# Зависимости и источники
+# Зависимости, модели и права
 
-Проверено 29.09.2026. Версии окружений зафиксированы в `requirements.lock.txt`
-и `requirements.music.lock.txt`. Медиа/веса не отправляются в GitHub.
+Проверено 29.09.2026. Рабочее окружение — отдельный `.venv`, Python 3.11.5.
+Основные версии находятся в `requirements.lock.txt`, фактически установленные
+пакеты, метаданные лицензий и хеши license-файлов — в
+[dependency-inventory.json](dependency-inventory.json). Наличие метаданных не
+означает готовность распространять произвольную коммерческую сборку.
 
-| Компонент | Выбор и источник |
+[asset-registry.json](asset-registry.json) отдельно фиксирует права на веса,
+видео, субтитры, шрифты и внешний FFmpeg. Бинарники и исходные медиа не в Git.
+
+| Компонент | Проверенный статус |
 |---|---|
-| faster-whisper | 1.2.1, MIT; small weights revision `536b0662742c02347bc0e980a01041f333bce120`. [Код](https://github.com/SYSTRAN/faster-whisper), [веса](https://huggingface.co/Systran/faster-whisper-small). |
-| Qwen3.5 | Локальный Ollama 9B GGUF Q4_K_M; [модель](https://huggingface.co/Qwen/Qwen3.5-9B), Apache-2.0. Digest сохранён локально. |
-| ACE-Step v1 | Код `1bee4c9f5b43e30995f8d4d33b3919197ce1bd68`; веса `82cd0d7b6322bd28cd4e830fe675ddb6180ce36c`, Apache-2.0. [Код](https://github.com/ace-step/ACE-Step), [веса](https://huggingface.co/ACE-Step/ACE-Step-v1-3.5B). Доступ открыт. |
-| ACE-Step 1.5 | [Windows-зависимости](https://github.com/ace-step/ACE-Step-1.5/blob/main/pyproject.toml) используют CUDA 12.8. Здесь выбран v1 worker с PyTorch 2.6.0/cu124 без обновления драйвера. |
-| Stable Audio Open | [Модель](https://huggingface.co/stabilityai/stable-audio-open-1.0) и [лицензия](https://huggingface.co/stabilityai/stable-audio-open-1.0/blob/main/LICENSE.md) проверены. Есть gated-условия, ограничения музыкального качества. Не установлена. |
-| Remotion | [Условия](https://www.remotion.dev/docs/license) рассмотрены. Не используется; renderer — Pillow + FFmpeg без Node/Chromium. |
+| faster-whisper 1.2.1 | Код MIT; Whisper-small CPU/int8 работает локально |
+| Whisper-small weights | Закреплена ревизия `536b0662742c02347bc0e980a01041f333bce120`; карточка конвертера объявляет MIT, оригинальная лицензия OpenAI проверена отдельно |
+| YuNet | `face_detection_yunet_2023mar.onnx`, OpenCV Zoo commit `47534e27c9851bb1128ccc0102f1145e27f23f98`; README включает веса в MIT, файл лицензии сохраняется при загрузке |
+| Pillow / NumPy / OpenCV | Существовавший стек обработки кадров; версии и license evidence в инвентаризации |
+| FFmpeg 5.1.1 | Внешняя GPL-enabled сборка с libx264, не включена в продукт |
+| Arial | Локальный системный шрифт Windows; бинарник не экспортируется |
+| Tears of Steel | Фильм CC BY 3.0, атрибуция сохранена, локальная техническая демонстрация без рекламы |
+| Русские субтитры фильма | Официальный архив; атрибуция перевода остаётся вопросом перед публичным распространением |
 
-Установленный FFmpeg содержит `--enable-gpl --enable-version3 --enable-libx264`.
-Бинарники не включены в репозиторий. Распространение продукта с чужими бинарниками
-и весами требует учёта их условий и уведомлений; «open source» этого не заменяет.
+Источники: [faster-whisper](https://github.com/SYSTRAN/faster-whisper),
+[карточка закреплённых весов](https://huggingface.co/Systran/faster-whisper-small/blob/536b0662742c02347bc0e980a01041f333bce120/README.md),
+[Whisper LICENSE](https://github.com/openai/whisper/blob/main/LICENSE),
+[YuNet](https://github.com/opencv/opencv_zoo/tree/47534e27c9851bb1128ccc0102f1145e27f23f98/models/face_detection_yunet),
+[FFmpeg legal](https://ffmpeg.org/legal.html),
+[фильм](https://mango.blender.org/about/),
+[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
 
-Whisper по умолчанию CPU/int8. На данной Anaconda раннее подключение системной
-`msvcp140.dll` устранило конфликт со старой приватной библиотекой. Это действует
-только в процессе Python и не меняет системные файлы.
+Права актёров на изображение/приватность сохраняются; открытая лицензия фильма
+не означает разрешение использовать актёров как рекламных представителей.
+Отдельный soundtrack album имеет иные условия (BY-ND); его здесь не скачивают и
+не переделывают. В эпизоде сохранена исходная звуковая дорожка самого фильма.
 
-GPU выбирается по UUID `nvidia-smi`, чтобы CUDA-порядок не перепутал RTX 2070 SUPER
-и RTX 3060 Ti. Тяжёлые модели запускаются последовательно. Heroes V не включён
-в рекламный микс и не используется для обучения.
+Унаследованные адаптеры Ollama и ACE-Step пока не запускались в этом новом
+проекте и не входят в проверенный минимальный стек. Дополнительный музыкальный
+venv не установлен. Перед распространением или коммерческим применением этих
+модулей нужны отдельная проверка весов, лицензий и реальный прогон.
+
+На данной Anaconda предварительная загрузка системной `msvcp140.dll` внутри
+Python устраняет конфликт со старой приватной DLL. Системные файлы не меняются.
+Обе NVIDIA видны через nvidia-smi; скорость GPU inference не заявляется без замера.

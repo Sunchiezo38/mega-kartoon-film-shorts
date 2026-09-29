@@ -83,7 +83,7 @@ def visual_sample(config: Config, seconds: float):
     return model.generate(prompt,[image_at(config.source,seconds)])
 
 
-def transcribe(config: Config, source_hash: str):
+def transcribe(config: Config, source_hash: str, intervals=None):
     from faster_whisper import WhisperModel
     model_dir=config.models.whisper_dir
     if not (model_dir/"karton-manifest.json").is_file():
@@ -93,21 +93,23 @@ def transcribe(config: Config, source_hash: str):
         if digest(model_dir/name)!=expected:
             raise ValueError("Нарушена целостность локальных весов ASR")
     settings={"revision":manifest["revision"], "device":config.models.asr_device,
-              "compute":config.models.asr_compute,"language":"ru","beam_size":5,
-              "vad":True,"seed":config.seed}
+              "compute":config.models.asr_compute,"language":config.models.language,"beam_size":5,
+              "vad":not bool(intervals),"seed":config.seed,"intervals":intervals}
     cache=Cache(config.work_dir/"cache")
-    key=cache.key("asr",source_hash,settings,"faster-whisper-1.2.1/asr-v1")
+    key=cache.key("asr",source_hash,settings,"faster-whisper-1.2.1/asr-v2")
     value=cache.get("asr",key)
     if value is not None:
         log("asr","complete",cache="hit")
         return value
     start=time.perf_counter()
     device=config.models.asr_device
+    model=None
     try:
         model=WhisperModel(str(model_dir),device=device,device_index=config.models.gpu_index if device=="cuda" else 0,
-                          compute_type=config.models.asr_compute,local_files_only=True,cpu_threads=8)
-        segments,info=model.transcribe(str(config.source),language="ru",word_timestamps=True,
-                                       vad_filter=True,beam_size=5,condition_on_previous_text=False)
+                          compute_type=config.models.asr_compute,local_files_only=True,cpu_threads=config.resources.cpu_threads)
+        options={"clip_timestamps":[value for pair in intervals for value in pair]} if intervals else {}
+        segments,info=model.transcribe(str(config.source),language=None if config.models.language=="auto" else config.models.language,word_timestamps=True,
+                                       vad_filter=not bool(intervals),beam_size=5,condition_on_previous_text=False,**options)
         data=[]
         for s in segments:
             if s.no_speech_prob>0.6 and s.avg_logprob < -1:
@@ -116,18 +118,28 @@ def transcribe(config: Config, source_hash: str):
                          "avg_logprob":s.avg_logprob,"no_speech_prob":s.no_speech_prob,
                          "words":[{"start":w.start,"end":w.end,"word":w.word.strip(),"probability":w.probability} for w in (s.words or [])]})
         del model
+        import gc
+        gc.collect()
     except RuntimeError:
         # One explicit CPU fallback; no downloads or infinite OOM retries.
-        if device=="cpu":
+        if device=="cpu" or not config.resources.cpu_fallback:
             raise
+        model=None
+        import gc
+        gc.collect()
         log("asr","fallback",reason="GPU backend unavailable or OOM",backend="cpu/int8")
         fallback=config.model_copy(deep=True)
         fallback.models.asr_device="cpu"
         fallback.models.asr_compute="int8"
-        return transcribe(fallback,source_hash)
+        result=dict(transcribe(fallback,source_hash,intervals))
+        result["fallbacks"]=[{"requested":f"{device}/{config.models.asr_compute}","used":"cpu/int8",
+                              "reason":"GPU runtime unavailable or out of memory","quality_change":"int8 instead of requested GPU precision; recheck transcript"}]
+        return result
     value={"segments":data,"language":info.language,"duration":info.duration,
            "backend":"faster-whisper-small", "device":device,"compute":config.models.asr_compute,
            "model_revision":manifest["revision"],"elapsed_sec":round(time.perf_counter()-start,3)}
+    value["intervals"]=intervals
+    value["fallbacks"]=[]
     cache.put("asr",key,value)
     log("asr","complete",cache="miss",elapsed_sec=value["elapsed_sec"],segments=len(data),backend=value["backend"])
     return value

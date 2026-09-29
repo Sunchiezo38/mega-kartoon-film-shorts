@@ -1,89 +1,112 @@
 # Karton Motion Studio
 
-Локальная основа монтажной студии для Windows: разбор видео, русские словные
-субтитры, рекламная анимация, маски, генерация музыки и проверяемый экспорт.
-Медиа, модели, личные настройки и результаты остаются на машине.
+Локальный монтаж коротких видео на Windows. Рабочий срез: разрешённый исходник →
+проверка субтитров локальным ASR → выбранный эпизод → единая timeline →
+кадрирование по сценам и лицам → субтитры → оригинальный звук → MP4 и отчёт.
+Реклама отключена по умолчанию. Публичной отправки в текущем срезе нет.
 
-Работает путь до локального чернового рилса. Автоматический смысловой отбор и маски
-требуют ручной проверки; это ещё не полностью автоматический коммерческий MVP.
-Последнее указание пользователя принято: erid отсутствует в конфиге, кадре и проверках.
+## Уже можно открыть
 
-## Запуск в PowerShell
+Локально подготовлен эпизод из открытого фильма **Tears of Steel** с русскими
+субтитрами, тремя хуками и обложкой:
 
-Нужны Python 3.11, git, FFmpeg/ffprobe. Ollama нужен для локальных предложений,
-GPU — для музыкального worker. Глобальное изменение ExecutionPolicy не требуется.
+- `previews/reels/reel-01/index.html` — плеер и ссылки на результаты;
+- `previews/reels/reel-01/video.mp4` — вертикальный ролик;
+- `previews/reels/reel-01/cover.jpg` — обложка;
+- `timeline.json`, `storyboard.md`, `hooks.json` — монтаж и причины решений;
+- `qa_report.json`, `performance.json` — фактические проверки и замеры;
+- `review/` — временные выборки кадров, не замена полному просмотру.
+
+Медиа и веса в Git не включены. Эпизод первого среза выбран вручную; это явно
+указано в timeline. Фильм используется для локальной технической демонстрации,
+с сохранённой атрибуцией. Публикация и использование актёров в рекламе отключены
+в настройках демонстрации. [Условия фильма](https://mango.blender.org/about/).
+
+## Установка
+
+Нужны Python **3.11**, FFmpeg/ffprobe и Git. Системный Python 3.8 не подходит.
+На проверенной машине Python 3.11 установлен в `D:/anaconda/python.exe`.
 
 ```powershell
-Set-Location -LiteralPath 'E:\CHAT GPT PRO PRO PRO\karton-motion-studio'
-& .\scripts\setup.ps1
-# Заполнить source в config.yaml. Относительные пути — от папки конфига.
+& .\scripts\setup.ps1 -PythonExe 'D:\anaconda\python.exe' -IncludeTests
 & .\.venv\Scripts\python.exe scripts\prepare_models.py
+& .\.venv\Scripts\python.exe scripts\prepare_vision.py
 & .\.venv\Scripts\python.exe -m karton_motion doctor
+```
+
+Глобальная смена ExecutionPolicy не требуется. `prepare_models.py` и
+`prepare_vision.py` — явные сетевые загрузки закреплённых версий. Анализ и рендер
+не скачивают веса. Не требуется отдельный новый GPU-стек: Whisper-small работает
+на CPU/int8, YuNet — через установленный OpenCV.
+
+## Первый ролик
+
+Один пользовательский `config.yaml` содержит пути и настройки. Для своего видео
+скопируйте `config.example.yaml`, укажите `source` и осмысленный интервал
+`editing.episodes`. Относительные пути считаются от папки конфига.
+
+```powershell
 & .\.venv\Scripts\python.exe -m karton_motion validate --config config.yaml
 & .\.venv\Scripts\python.exe -m karton_motion analyze --config config.yaml
 & .\.venv\Scripts\python.exe -m karton_motion plan --config config.yaml
-& .\.venv\Scripts\python.exe -m karton_motion privacy-plan --config config.yaml
-# Проверить/исправить local/masks.json на всём выходном интервале.
 & .\.venv\Scripts\python.exe -m karton_motion render --config config.yaml
 & .\.venv\Scripts\python.exe -m karton_motion qa --config config.yaml
+Start-Process .\previews\reels\reel-01\index.html
 ```
 
-Демо уже настроено локально. `local/editorial.json` — предварительная разметка;
-если этот файл существует, analyze использует его. При ошибке автоматического
-выбора сохраняется `local/selection-proposal.json`; невалидный ответ модели
-не считается готовым таймлайном. Камерные склейки не считаются отдельными рилсами.
+Для демонстрационного исходника выполните
+`& .\.venv\Scripts\python.exe scripts\fetch_demo.py`. Затем скопируйте
+`examples/tears-of-steel.yaml` в корневой `config.yaml`, если хотите применить
+демонстрационные настройки. Сохраните свой конфиг перед заменой.
 
-## Просмотр
+## Как устроен результат
 
-```powershell
-& .\.venv\Scripts\python.exe -m karton_motion motion-preview --config config.yaml --at 30
-& .\.venv\Scripts\python.exe -m karton_motion motion-preview --config config.yaml --at 30 --telegram
-& .\.venv\Scripts\python.exe -m karton_motion motion-preview --config config.yaml --at 30 --template editorial
-& .\.venv\Scripts\python.exe -m karton_motion motion-preview --config config.yaml --at 30 --template action
-```
+Выход: 1080×1920, 30 fps, H.264/yuv420p, AAC 192 kbit/s, MP4 fast start.
+Предпочтительный бюджет — 42–48 секунд; строгая длительность включается через
+`export.strict_duration`. Если эпизод не помещается, планирование останавливается.
 
-Откройте `previews/motion/index.html`, `previews/motion-telegram/index.html`
-или `previews/reels/reel-01/index.html`. Для другого времени motion-preview
-нужна локальная оценка безопасной фоновой области (`scripts/inspect_local.py`).
+Timeline v2 хранит исходные PTS с рациональным time base, выходные кадры,
+полуоткрытые интервалы `[start, end)`, траектории crop, фразовые субтитры,
+маски, звуковую автоматизацию, хуки, атрибуцию и хеши ассетов. Округление времени
+к ближайшему кадру — half-up. Последняя граница клипа не является его кадром.
 
-Рилс содержит `video.mp4`, `master.mp4`, `cover.jpg`, `timeline.json`, `hooks.json`,
-`storyboard.md`, `scenes.json`, `captions.srt/json`, `masks.json`, `adspec.json`,
-`render_report.json`, `qa_report.json`. Master содержит те же маски и не содержит рекламы.
+Для широких сцен используется полный кадр; для одиночного лица — плавное
+кадрирование, для двух удалённых лиц — разделённая композиция. Формулы и
+интерфейсы сохраняются целиком. Детектор лиц пока не определяет активного
+говорящего и не гарантирует сохранение всех значимых объектов.
 
-`render --production` проверяет подтверждение оффера/бренд-ассетов и просмотр масок.
-Production пишет в `out/`, черновик — в `previews/`. Техническая проверка сама
-не присваивает publish-ready: смысл, приватность и полный просмотр остаются отдельными проверками.
+SRT/ASS/VTT сохраняют исходный текст. Перевод сверяется по временам с треком на
+языке речи, трек речи — с локальным ASR. Неуверенные совпадения и междометия
+попадают в отчёт для прослушивания. Таймкоды слов не выдумываются из SRT.
 
-## Локальная музыка
+Оригинальная музыка сохраняется. Вторая дорожка не накладывается автоматически
+при неизвестном составе исходного звука. Нормализация и true peak проверяются
+на готовом AAC. В отчёте RAM относится к дереву процесса; GPU-память — ко всей
+видеокарте и включает другие приложения.
 
-```powershell
-& .\scripts\setup_music.ps1
-& .\local\music-env\Scripts\python.exe scripts\generate_music.py --duration 12 --output previews\music\calm.wav
-```
-
-В config.yaml: `music.backend: ace_step`, `model_dir: models/ace-step-v1`,
-`model_license_confirmed: true` после проверки точной лицензии. Для библиотеки:
-`backend: library`, локальный `track`, `rights_confirmed: true`, `license_reference`.
-При недоступной генерации библиотека используется только если явно настроена
-и подтверждены права. `none` оставляет исходный звук. Облачного fallback нет.
-
-Музыка нормализуется к −18 LUFS до приглушения под речь, микс — к проектному
-ориентиру −16 LUFS. Перед AAC оставлен запас пика; итоговый файл измеряется отдельно.
-Желаемый темп и измеренный BPM разделены, слабая периодичность даёт BPM null.
-
-## Проверки
+## Проверка и ограничения
 
 ```powershell
 & .\.venv\Scripts\python.exe -m pytest -q
-& .\.venv\Scripts\python.exe scripts\offline_check.py
+& .\.venv\Scripts\python.exe scripts\review_frames.py previews\reels\reel-01\video.mp4
 ```
 
-Offline-check блокирует внешние сокеты процесса Python и запускает ASR с промахом
-кэша. Сетевые адаптеры Windows и другие приложения остаются без изменений.
-Music worker блокирует все сетевые соединения на время inference.
+Автоматическая проверка включает полное декодирование, размеры, кодеки, CFR,
+точное число кадров, A/V-длительности, fast start, чёрные интервалы, true peak
+и границы слоёв. Она не означает, что кто-то просмотрел и прослушал весь ролик.
+Текущий отчёт оставляет эти проверки неподтверждёнными.
 
-`.gitignore` исключает config.yaml, data/models/cache/previews/out/local, медиа,
-веса, окружения и секреты. Никогда не добавляйте их через `git add -f`.
+Маски исходного движка поддержаны. Полноценные OCR/трекинг приватных данных,
+устойчивая очередь, надёжный автоматический отбор и локальный редактор —
+следующие этапы. Старый экспериментальный редактор и рекламные шаблоны сохранены
+для дальнейшего развития; они не являются готовым коммерческим автопостингом.
 
-Подробнее: [архитектура и оставшаяся работа](docs/architecture.md),
-[фактические проверки](docs/validation.md), [зависимости](docs/dependencies.md).
+Кэши переживают повторный запуск отдельных команд; команды можно повторять
+после сбоя. Возобновление целого задания с контрольными точками будет описано
+после подключения очереди. Изменение настроек монтажа требует повторного `plan`;
+рендер отвергает несоответствие настроек и timeline.
+
+`.gitignore` исключает config.yaml, data/models/cache/previews/out/local,
+окружения, секреты, медиа и тяжёлые архивы. Не используйте `git add -f` для них.
+
+[Аудит](docs/audit-2026-09-29.md) · [лицензии и зависимости](docs/dependencies.md)

@@ -5,13 +5,13 @@ from karton_motion.storage.cache import Cache
 
 
 def config(**kwargs):
+    kwargs["campaign"] = {"enabled": True, **kwargs.get("campaign", {})}
     return Config(source="test.mp4", **kwargs)
 
 
-def test_no_erid_is_allowed_by_campaign():
+def test_campaign_requires_erid_before_publication():
     c = config()
-    assert "erid" not in type(c.campaign).model_fields
-    assert not any("erid" in x for x in c.publication_errors())
+    assert any("erid" in x for x in c.publication_errors())
 
 
 def test_twenty_second_middle_conflict():

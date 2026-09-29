@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "checked_on": "2026-09-29",
+  "assets": [
+    {
+      "id": "tears-of-steel-film",
+      "kind": "video-with-original-audio",
+      "source": "https://download.blender.org/demo/movies/ToS/tears_of_steel_1080p.mov.zip",
+      "sha256": "99486359be7e3681168a0fe94e1cbb0284c48b57b2a3ce7df4fa75e185987a15",
+      "license": "CC-BY-3.0",
+      "evidence": "https://mango.blender.org/about/",
+      "terms": "Attribution, title, license link and indication of editing; retain supplied credit information. Actors' portrait/privacy rights remain and do not permit implied endorsement.",
+      "commercial_status": "Film license permits adaptations; local demo only in this project. Advertising endorsement and distribution of supplied translations are not approved.",
+      "distribution": "Downloaded separately; not in Git or product bundle"
+    },
+    {
+      "id": "tears-of-steel-subtitles",
+      "kind": "subtitles",
+      "source": "https://download.blender.org/demo/movies/ToS/subtitles/",
+      "version": "TOS-en.srt and TOS-ru.srt as downloaded 2026-09-29; exact hashes in local provenance.json",
+      "license": "Part of official project archive; translation-specific attribution unresolved",
+      "terms": "Keep original text, source and hashes; separately establish translation credit before distribution",
+      "commercial_status": "Local evaluation; not approved for automatic public distribution",
+      "distribution": "Not bundled"
+    },
+    {
+      "id": "yunet-weights",
+      "kind": "model-weights",
+      "source": "https://github.com/opencv/opencv_zoo/tree/47534e27c9851bb1128ccc0102f1145e27f23f98/models/face_detection_yunet",
+      "version": "face_detection_yunet_2023mar.onnx",
+      "sha256": "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4",
+      "license": "MIT",
+      "evidence": "https://raw.githubusercontent.com/opencv/opencv_zoo/47534e27c9851bb1128ccc0102f1145e27f23f98/models/face_detection_yunet/LICENSE",
+      "terms": "Directory README explicitly applies MIT to all files, including weights. Preserve copyright and permission notice when redistributing.",
+      "commercial_status": "Commercial use permitted by reviewed MIT grant; attribution notice retained alongside downloaded weights",
+      "distribution": "Downloaded separately"
+    },
+    {
+      "id": "whisper-small-weights",
+      "kind": "model-weights",
+      "source": "https://huggingface.co/Systran/faster-whisper-small",
+      "version": "536b0662742c02347bc0e980a01041f333bce120",
+      "license": "MIT declared by model publisher; original Whisper license reviewed separately",
+      "evidence": "https://github.com/openai/whisper/blob/main/LICENSE",
+      "terms": "Keep OpenAI and converter notices when distributing copies; weights are separate from faster-whisper code",
+      "commercial_status": "MIT permission and model-card declaration recorded; binaries not distributed here",
+      "distribution": "Downloaded separately; integrity checked from manifest"
+    },
+    {
+      "id": "windows-arial-fonts",
+      "kind": "fonts",
+      "version": "Installed arial.ttf / arialbd.ttf; hashes embedded in each timeline",
+      "source": "Local Windows installation",
+      "license": "Proprietary system font",
+      "terms": "Used locally through Pillow. Font binaries are not copied into Git or export bundles.",
+      "commercial_status": "Redistribution not approved; ship an independently reviewed open font before making a standalone bundled product",
+      "distribution": "System dependency only"
+    },
+    {
+      "id": "ffmpeg-binary",
+      "kind": "external-executable",
+      "version": "5.1.1 essentials build; --enable-gpl --enable-version3 --enable-libx264",
+      "source": "https://www.gyan.dev/ffmpeg/builds/",
+      "license": "GPL-enabled FFmpeg build; not LGPL-only",
+      "evidence": "https://ffmpeg.org/legal.html",
+      "terms": "Bundling requires review of exact binary build, corresponding source, notices and included libraries; codec patent issues depend on distribution context",
+      "commercial_status": "Local external executable; no blanket approval for proprietary binary redistribution",
+      "distribution": "Not bundled"
+    }
+  ]
+}

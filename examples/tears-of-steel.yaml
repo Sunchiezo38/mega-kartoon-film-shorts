@@ -1,0 +1,60 @@
+# Copy to the repository root as config.yaml after scripts/fetch_demo.py.
+source: data/demo/tears-of-steel/tears_of_steel_1080p.mov
+work_dir: .
+mode: film
+content_profile: general
+seed: 38
+export:
+  duration: 45
+  min_duration: 42
+  max_duration: 48
+  strict_duration: false
+  count: 1
+campaign:
+  enabled: false
+editing:
+  mode: manual
+  end_cta: 'Полный фильм: Tears of Steel'
+  episodes:
+    - start: 382.875
+      end: 425.5
+      title: Слёзы стали
+      hooks:
+        - 'Её рука — робот. А обида — настоящая.'
+        - 'Как извиниться за разбитое сердце?'
+        - 'Когда «прости» становится вопросом жизни'
+      selected_hook: 0
+      reason: 'Законченная сцена: обвинение, угроза, извинение и комическая реакция команды.'
+      beginning: Селия вспоминает разбитое сердце.
+      development: Роботизированная рука угрожает Тому.
+      resolution: Том просит прощения; команда реагирует на импровизацию.
+subtitles:
+  file: data/demo/tears-of-steel/TOS-ru.srt
+  reference_file: data/demo/tears-of-steel/TOS-en.srt
+  language: ru
+  offset_seconds: -0.125
+  verify_sync: true
+reframe:
+  mode: auto
+models:
+  whisper_dir: models/whisper-small
+  face_detector: models/yunet/face_detection_yunet_2023mar.onnx
+  asr_device: cpu
+  asr_compute: int8
+  language: en
+music:
+  backend: none
+  source_contains_music: 'yes'
+rights:
+  title: Tears of Steel
+  creator: Blender Foundation / Blender Institute; director Ian Hubert
+  source_url: https://download.blender.org/demo/movies/ToS/tears_of_steel_1080p.mov.zip
+  license: CC-BY-3.0
+  evidence_url: https://mango.blender.org/about/
+  attribution: 'Tears of Steel © Blender Foundation | mango.blender.org | CC BY 3.0. Изменены монтаж, кадрирование, субтитры и звук.'
+  source_sha256: 99486359be7e3681168a0fe94e1cbb0284c48b57b2a3ce7df4fa75e185987a15
+  editing_allowed: true
+  commercial_allowed: false
+  publishing_allowed: false
+  verified: true
+  checked_on: '2026-09-29'

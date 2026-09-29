@@ -11,4 +11,4 @@ if os.name == "nt":
     if _system_runtime.is_file():
         _runtime = ctypes.WinDLL(str(_system_runtime))
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

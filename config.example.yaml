@@ -1,29 +1,62 @@
+# One user configuration. Paths are relative to this file.
 source: data/input.mp4
 work_dir: .
-content_profile: screen
+mode: universal
+content_profile: general
 seed: 38
 export:
-  duration: 30
+  duration: 45
+  min_duration: 42
+  max_duration: 48
+  strict_duration: false
   count: 3
+  crf: 18
 campaign:
-  placement: middle
-  duration: 4.5
-  start: 15
-  offer: Оплата нейросетей рублями
-  brand: Картон
-  cta: Подробнее →
-  advertiser: ''
-  claims_confirmed: false
-  brand_confirmed: false
+  enabled: false
+editing:
+  mode: manual
+  end_cta: ''
+  episodes:
+    - start: 0
+      end: 45
+      title: Название эпизода
+      # Replace these examples with honest hooks supported by your source.
+      hooks:
+        - Что происходит в этом эпизоде?
+        - Посмотрите, чем всё закончится
+        - Один эпизод — одна история
+      selected_hook: 0
+      reason: Укажите причину выбора и проверьте, что развязка сохранена.
+subtitles:
+  enabled: true
+  file: null
+  reference_file: null
+  language: ru
+  verify_sync: true
+  size: 58
+reframe:
+  mode: auto
+  sample_fps: 2
 models:
   whisper_dir: models/whisper-small
+  face_detector: models/yunet/face_detection_yunet_2023mar.onnx
   asr_device: cpu
   asr_compute: int8
+  language: ru
   gpu_index: 1
-  ollama_model: qwen3.5:9b
 music:
   backend: none
+  source_contains_music: unknown
+  allow_layering: false
+privacy:
+  require_review: true
+rights:
+  verified: false
+  editing_allowed: false
+  commercial_allowed: false
+  publishing_allowed: false
+resources:
+  cpu_threads: 16
+  gpu_indices: [1, 0]
 font: C:/Windows/Fonts/arial.ttf
 font_bold: C:/Windows/Fonts/arialbd.ttf
-masks_file: local/masks.json
-editorial_file: local/editorial.json
