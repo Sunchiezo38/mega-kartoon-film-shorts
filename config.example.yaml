@@ -1,0 +1,29 @@
+source: data/input.mp4
+work_dir: .
+content_profile: screen
+seed: 38
+export:
+  duration: 30
+  count: 3
+campaign:
+  placement: middle
+  duration: 4.5
+  start: 15
+  offer: Оплата нейросетей рублями
+  brand: Картон
+  cta: Подробнее →
+  advertiser: ''
+  claims_confirmed: false
+  brand_confirmed: false
+models:
+  whisper_dir: models/whisper-small
+  asr_device: cpu
+  asr_compute: int8
+  gpu_index: 1
+  ollama_model: qwen3.5:9b
+music:
+  backend: none
+font: C:/Windows/Fonts/arial.ttf
+font_bold: C:/Windows/Fonts/arialbd.ttf
+masks_file: local/masks.json
+editorial_file: local/editorial.json

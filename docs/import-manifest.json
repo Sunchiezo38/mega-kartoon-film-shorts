@@ -1,0 +1,236 @@
+{
+    "upstream":  "https://github.com/Sunchiezo38/karton-motion-studio",
+    "base_commit":  "feb8e69c0657db3248a3530ad2247e4ca87c85f1",
+    "captured_utc":  "2026-09-29T00:17:54.2384552Z",
+    "working_tree_snapshot":  true,
+    "files":  [
+                  {
+                      "path":  ".gitignore",
+                      "sha256":  "5e72a3f77f11866fb2a9d4ac10de5c6c3aa199b0118495336dd2bf846eb090f7"
+                  },
+                  {
+                      "path":  "config.example.yaml",
+                      "sha256":  "ea4ff8ae6b08fdac226e7caccf603a4ef268806ef2a7afa39e35b043dee912e6"
+                  },
+                  {
+                      "path":  "docs/architecture.md",
+                      "sha256":  "04f18e02ec820251e1c203630439a311c1b438a19381510d4ec0e18b2f6848da"
+                  },
+                  {
+                      "path":  "docs/dependencies.md",
+                      "sha256":  "157433555ec52b061df125a2d6981f7c83d318d3d2398325508785b92398670c"
+                  },
+                  {
+                      "path":  "docs/validation.md",
+                      "sha256":  "d4ce6135e74b415b6362c254d47ff8b981b04427d0b352d7ca4e5270225e53ad"
+                  },
+                  {
+                      "path":  "pyproject.toml",
+                      "sha256":  "cdfa7828105831a35e9a3111438a9fb3b56580ef1e657884330b886411a08ee4"
+                  },
+                  {
+                      "path":  "README.md",
+                      "sha256":  "9aa917f587c6c842fe3a0d0f5c69ba8a6546711c93d573445a6e6b5cf76e620e"
+                  },
+                  {
+                      "path":  "requirements.lock.txt",
+                      "sha256":  "586e08c345fc52e52f41216cbd8468c43886e7641ccd2dee863e7e8ac711ecce"
+                  },
+                  {
+                      "path":  "requirements.music.lock.txt",
+                      "sha256":  "6d1681e025898b434e2f3c000aacd5109ff04022f434f85ffbfa2751c4314867"
+                  },
+                  {
+                      "path":  "scripts/generate_music.py",
+                      "sha256":  "d949b550f58093b6d3481cb0ee9bbb319896a22d2de4ccc5c72716bbf55cec3c"
+                  },
+                  {
+                      "path":  "scripts/inspect_local.py",
+                      "sha256":  "9d96744cef25135c4f6a329003cf822174a1fcebda2def6361c27780cf54fd67"
+                  },
+                  {
+                      "path":  "scripts/music-constraints.txt",
+                      "sha256":  "763f166d8528005e0b3b930d573b06795e1ab8958212d1d97a139df8ab46f8c9"
+                  },
+                  {
+                      "path":  "scripts/offline_check.py",
+                      "sha256":  "203a134946712379a74ae8101b94cf52b9c8c6079053f9850de924ba9e381f45"
+                  },
+                  {
+                      "path":  "scripts/prepare_models.py",
+                      "sha256":  "9d9b6d91d122469c7718763fe22982a60477a3b8f5658c5f374ab7dfe34bd6d5"
+                  },
+                  {
+                      "path":  "scripts/prepare_music.py",
+                      "sha256":  "776aa437cf370700f72176c997adc3c01dfe7c1d84b63ce4c609def172469d52"
+                  },
+                  {
+                      "path":  "scripts/setup.ps1",
+                      "sha256":  "78bcc9e18ca81386d7c8848b2bf6a821a6c164405c6093ef6793480edcb19956"
+                  },
+                  {
+                      "path":  "scripts/setup_music.ps1",
+                      "sha256":  "1b38a363d58b83754b3a8ab2495cc6432b5e19c370d2126ef0ffd20e59eeb59c"
+                  },
+                  {
+                      "path":  "src/karton_motion/__init__.py",
+                      "sha256":  "b5cfc7707f5aa314eb83e337513c01330e32bf011682725c520f2cd885a95627"
+                  },
+                  {
+                      "path":  "src/karton_motion/__main__.py",
+                      "sha256":  "935a1c1166b0c1ea35a82256345000bf2c73ded718d77773bc27a71ecce28f7d"
+                  },
+                  {
+                      "path":  "src/karton_motion/analysis/__init__.py",
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                  },
+                  {
+                      "path":  "src/karton_motion/analysis/local_models.py",
+                      "sha256":  "8e80fb2201f887c1ccda6d07dfcb3058171333de9b47c0a75dfca59932f890b3"
+                  },
+                  {
+                      "path":  "src/karton_motion/captions/__init__.py",
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                  },
+                  {
+                      "path":  "src/karton_motion/captions/layout.py",
+                      "sha256":  "c08ba670db51b7d72d43164260a86ce5f9239eb827a2c0a21a6950d83e206055"
+                  },
+                  {
+                      "path":  "src/karton_motion/cli.py",
+                      "sha256":  "6e7f4b8dc72d13d9f4d760616a185088d9f90321b700417d3e68edaabebd33f1"
+                  },
+                  {
+                      "path":  "src/karton_motion/config.py",
+                      "sha256":  "ce0a990ab839d5405f5b336f7ff97d91bee92f131e830329690a1adcd617d9e0"
+                  },
+                  {
+                      "path":  "src/karton_motion/editorial/__init__.py",
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                  },
+                  {
+                      "path":  "src/karton_motion/editorial/planner.py",
+                      "sha256":  "7e35dae20e82a3f24ad57253d1aa1879c1091e3c90fc98bbbf1e53a0f1799d73"
+                  },
+                  {
+                      "path":  "src/karton_motion/framing/__init__.py",
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                  },
+                  {
+                      "path":  "src/karton_motion/framing/composition.py",
+                      "sha256":  "bbf7ed04058c2b92d2ebd858da6140793bd46fb3274af1002ac2c7afc829571c"
+                  },
+                  {
+                      "path":  "src/karton_motion/framing/privacy.py",
+                      "sha256":  "3c587551de9b59ac9f09101ffacc7076d03fe92f7bac735b1e7ccbf68ce1610d"
+                  },
+                  {
+                      "path":  "src/karton_motion/ingest/__init__.py",
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                  },
+                  {
+                      "path":  "src/karton_motion/ingest/probe.py",
+                      "sha256":  "7778c60cac92a908fe35906db45a4b31266088087bd151f7a407a7f210a3ddb2"
+                  },
+                  {
+                      "path":  "src/karton_motion/motion/__init__.py",
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                  },
+                  {
+                      "path":  "src/karton_motion/motion/director.py",
+                      "sha256":  "1bcd78bf6fe3ef9d8852cc134c53c5439e591c8828891cd5e8e05e9a3204d536"
+                  },
+                  {
+                      "path":  "src/karton_motion/motion/preview.py",
+                      "sha256":  "01990eef14b6f479404007fa2d0b87fed76d647b9d8a5841762c1f329fae9443"
+                  },
+                  {
+                      "path":  "src/karton_motion/motion/renderer.py",
+                      "sha256":  "c27053fbadac7c0bd1720084c83ccfee7d4b209abdd4f1ff43f89db3023232e0"
+                  },
+                  {
+                      "path":  "src/karton_motion/music/__init__.py",
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                  },
+                  {
+                      "path":  "src/karton_motion/music/beats.py",
+                      "sha256":  "514c3e7a575a0ce3e9b792b38d7e27754f0c7588342d2707ddb1ee6315a73b2c"
+                  },
+                  {
+                      "path":  "src/karton_motion/music/mix.py",
+                      "sha256":  "38cc5b6353e7535dbc04bcd2b51cdc36a8316ef27bfb8722e34d825d45698a63"
+                  },
+                  {
+                      "path":  "src/karton_motion/music/providers.py",
+                      "sha256":  "c769099636ae39c60da89cc8365fc798f3cae30949aaa509e99aaa89ea16a084"
+                  },
+                  {
+                      "path":  "src/karton_motion/pipeline.py",
+                      "sha256":  "345421551f21358bdc7113e43a58d1f19f0a1e6d8aefdee979f20cce697a56fd"
+                  },
+                  {
+                      "path":  "src/karton_motion/qa/__init__.py",
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                  },
+                  {
+                      "path":  "src/karton_motion/qa/doctor.py",
+                      "sha256":  "b16a38a981bc3fc5860abd57c5b0c2ae02649fbf482d194d8a073406031e138e"
+                  },
+                  {
+                      "path":  "src/karton_motion/qa/technical.py",
+                      "sha256":  "0e5ff3aa58bfa46ab71e0bb0d19fae9f7207b73c03ae819ef2aadb47b2cb99f7"
+                  },
+                  {
+                      "path":  "src/karton_motion/render/__init__.py",
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                  },
+                  {
+                      "path":  "src/karton_motion/render/compositor.py",
+                      "sha256":  "a3b3b4ea4bd51e36706bf12fcb96cfaedeb826a9f1e8e277689114d68a5c84ba"
+                  },
+                  {
+                      "path":  "src/karton_motion/render/encode.py",
+                      "sha256":  "97f160f2daed171fd33d39ca365591454af87014f0bb57cace96975738218bc5"
+                  },
+                  {
+                      "path":  "src/karton_motion/render/timeline.py",
+                      "sha256":  "235582986d29ed3ca7fd7e606f19c39febfd4bf0673e00455a10215237542184"
+                  },
+                  {
+                      "path":  "src/karton_motion/storage/__init__.py",
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                  },
+                  {
+                      "path":  "src/karton_motion/storage/cache.py",
+                      "sha256":  "6b6667025bd740ca2a2afd5aa1d2d01ff70bf2471b14d19a39414da62e94e5c5"
+                  },
+                  {
+                      "path":  "src/karton_motion/storage/offline.py",
+                      "sha256":  "949a60d0fc0129557979bf65781e54cbb32d85a08f55a36af55d0440e350b207"
+                  },
+                  {
+                      "path":  "src/karton_motion/util.py",
+                      "sha256":  "65baf49a0492a74644bcaefd2584d7eeb2a4e7b905c8ec7b613ef5d1d9189383"
+                  },
+                  {
+                      "path":  "tests/test_composition.py",
+                      "sha256":  "0f1eb719cda600f32f79e763deb9df3231a001a360da5e953c2334e3b4d41245"
+                  },
+                  {
+                      "path":  "tests/test_foundation.py",
+                      "sha256":  "57c61515bd990fcc449c339e323a0b02efae08b8c976ea3fe803d0268176d874"
+                  },
+                  {
+                      "path":  "tests/test_motion.py",
+                      "sha256":  "e6736c144dfb78554e1beb8291d5ebcf49eacc3b3e786726b43cf20f3af22d36"
+                  },
+                  {
+                      "path":  "tests/test_offline.py",
+                      "sha256":  "72417ecde782cc7e9cd1d056ef17899005b449ad01102acc19013d08802197cb"
+                  },
+                  {
+                      "path":  "tests/test_privacy.py",
+                      "sha256":  "b56240435c95c0090ad08c93c203e9949f21a1625b576b74f4dbdbc5b57d8fb1"
+                  }
+              ]
+}
